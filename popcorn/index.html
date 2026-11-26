@@ -152,7 +152,7 @@ h1 {
 }
 .controls {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 8px;
   padding: 8px 16px 8px;
   max-width: 560px;
@@ -202,47 +202,11 @@ button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
   background: rgba(24, 14, 6, 0.75);
 }
 #win[hidden] { display: none; }
-#stuck {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  min-height: 0;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 34px;
-  background: rgba(24, 14, 6, 0.8);
-  border: 0;
-  border-radius: 0;
-  cursor: pointer;
-}
-#stuck[hidden] { display: none; }
-#stuck:focus-visible { outline-offset: -4px; }
-#stuck:active { transform: none; background: rgba(24, 14, 6, 0.8); }
-.s-big {
-  font-family: var(--font-display);
-  font-size: clamp(46px, 15vw, 80px);
-  line-height: 0.95;
-  text-transform: uppercase;
-  color: var(--ink);
-  background: linear-gradient(180deg, #f3e4c2, #dcc797);
-  padding: 20px 22px 12px;
-  border-radius: 10px;
-  border: 4px dashed var(--ink);
-  outline: 6px solid #dcc797;
-  transform: rotate(-4deg);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7);
+#shuffleBtn.ready {
+  color: #000;
+  background: var(--butter);
+  border-color: #000;
   animation: thump 1.1s ease-in-out infinite;
-}
-.s-tap {
-  font-family: var(--font-caps);
-  font-weight: 500;
-  font-size: 14px;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--butter);
 }
 .card {
   background: var(--wood);
@@ -443,7 +407,7 @@ button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
 @keyframes thump { 0%, 100% { scale: 1; } 50% { scale: 1.06; } }
 @keyframes popin { from { transform: scale(0.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .u-big, .u-name, .s-big { animation: none; }
+  .u-big, .u-name, #shuffleBtn.ready { animation: none; }
 }
 </style>
 </head>
@@ -461,10 +425,6 @@ button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
 <p id="status" aria-live="polite">Popping the corn&hellip;</p>
 <div id="stage">
   <canvas id="game" tabindex="0" aria-label="Popcorn cups. Tap a cup to pick it up, then tap another cup to pour. You can also press number keys to pick cups."></canvas>
-  <button id="stuck" type="button" hidden>
-    <span class="s-big">No<br>More<br>Moves</span>
-    <span class="s-tap">Tap to scramble</span>
-  </button>
   <div id="win" hidden>
     <div class="card">
       <h2>All sorted!</h2>
@@ -477,6 +437,7 @@ button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
 <div class="controls">
   <button id="undo" type="button">Undo</button>
   <button id="restart" type="button">Restart</button>
+  <button id="shuffleBtn" type="button" disabled>Shuffle</button>
   <button id="scoresBtn" type="button">Scores</button>
 </div>
 <p class="shop"><span>Unique creations for unique occasions.</span>Shop at <a href="https://woodencratepopcorn.com/" target="_blank" rel="noopener">woodencratepopcorn.com</a></p>
@@ -775,7 +736,7 @@ button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
     flying = [];
     shake = null;
     elWin.hidden = true;
-    elStuck.hidden = true;
+    setStuck(false);
     updateHud();
     layout();
     popIn(false, moves > 0 ? "Fresh start. Your moves keep counting." : "Here it comes!");
@@ -1162,6 +1123,7 @@ button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
     var a = tubes[from], b = tubes[to];
     if (!canPour(a, b)) return false;
     history.push({ tubes: clone(tubes), moves: moves, extraUsed: extraUsed });
+    setStuck(false);
     var n = Math.min(topRun(a), CAP - b.length);
     var now = performance.now();
     var pa = G.pos[from], pb = G.pos[to];
@@ -1224,7 +1186,15 @@ button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
   // ---------- no more moves ----------
   // Checked after every move. When nothing useful can be poured, a sign pops up.
   // Tapping it scrambles the cups that aren't finished. Finished cups stay put.
-  var elStuck = document.getElementById("stuck");
+  // When stuck there's no pop-up. The Shuffle button lights up, and the player
+  // picks Undo or Shuffle. Shuffle only works when there are no useful moves left.
+  var btnShuffle = document.getElementById("shuffleBtn");
+  var stuck = false;
+  function setStuck(on) {
+    stuck = on;
+    btnShuffle.disabled = !on;
+    btnShuffle.classList.toggle("ready", on);
+  }
 
   // Stuck means either nothing can be poured at all, or the only pours left just go
   // in circles (like moving one piece back and forth) and can never finish the level.
@@ -1260,9 +1230,8 @@ button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
     return true;
   }
   function showStuck() {
-    setStatus("No more moves.");
-    elStuck.hidden = false;
-    elStuck.focus();
+    setStatus("No more moves. Tap Undo or Shuffle.");
+    setStuck(true);
   }
   function stateSeed() {
     var str = level + ":" + tubes.map(function (a) { return a.join(""); }).join("|");
@@ -1271,8 +1240,8 @@ button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
     return h >>> 0;
   }
   function scramble() {
-    if (elStuck.hidden) return;
-    elStuck.hidden = true;
+    if (!stuck || won || flying.length) return;
+    setStuck(false);
     var open = [], pool = [];
     for (var i = 0; i < tubes.length; i++) {
       if (!isComplete(tubes[i])) { open.push(i); pool = pool.concat(tubes[i]); }
@@ -1298,7 +1267,7 @@ button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
     if (!intro) setStatus("Scrambled! Keep going.");
     kick();
   }
-  elStuck.addEventListener("click", scramble);
+  btnShuffle.addEventListener("click", scramble);
 
   function lastFinished() {
     var prev = history[history.length - 1].tubes;
@@ -1358,7 +1327,7 @@ button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
     var h = history.pop();
     tubes = h.tubes;
     sel = -1;
-    elStuck.hidden = true;
+    setStuck(false);
     setStatus("Took that one back. The move still counts.");
     updateHud();
     layout();
