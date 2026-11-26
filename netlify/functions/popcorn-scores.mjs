@@ -5,6 +5,12 @@
 //        -> { ok, boards: { "1": [{ n: "ABC", m: 12 }, ...], ... } }
 //   POST { action: "check",  level, moves, device }            -> { ok, qualifies, board }
 //   POST { action: "submit", level, moves, device, initials }  -> { ok, rank, board }
+//   POST { action: "hello", device, level }                     -> { ok }   (player counter)
+//   GET  /.netlify/functions/popcorn-scores?stats=1
+//        -> { ok, players, newToday, activeToday, active7, byLevel, since }
+//
+// The player counter stores only a random phone id, the highest level reached,
+// and first/last seen dates. No names, no initials, no personal info.
 //
 // One phone (device id) holds at most one spot per level. Ties go to whoever got there first.
 
@@ -50,9 +56,44 @@ async function readBoard(store, level) {
   return Array.isArray(data) ? data.filter((e) => e && typeof e.n === "string" && Number.isInteger(e.m)) : [];
 }
 
+async function playerStats() {
+  const players = getStore({ name: "popcorn-players", consistency: "strong" });
+  const keys = [];
+  for await (const page of players.list({ paginate: true })) {
+    for (const b of page.blobs) keys.push(b.key);
+  }
+  const recs = [];
+  for (let i = 0; i < keys.length; i += 50) {
+    const chunk = await Promise.all(keys.slice(i, i + 50).map((k) => players.get(k, { type: "json" })));
+    for (const r of chunk) if (r && typeof r === "object") recs.push(r);
+  }
+  const now = Date.now(), day = 86400000;
+  const startOfToday = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" })).setHours(0, 0, 0, 0)
+    - (new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" })).getTime() - now);
+  const byLevel = {};
+  for (const r of recs) {
+    const band = r.level >= 50 ? "50+" : String(Math.floor((r.level - 1) / 10) * 10 + 1) + "-" + String(Math.floor((r.level - 1) / 10) * 10 + 10);
+    byLevel[band] = (byLevel[band] || 0) + 1;
+  }
+  return {
+    ok: true,
+    players: recs.length,
+    newToday: recs.filter((r) => r.first >= startOfToday).length,
+    activeToday: recs.filter((r) => r.last >= startOfToday).length,
+    active7: recs.filter((r) => r.last >= now - 7 * day).length,
+    topLevel: recs.reduce((m, r) => Math.max(m, r.level || 0), 0),
+    byLevel,
+    since: recs.reduce((m, r) => Math.min(m, r.first), now),
+  };
+}
+
 export default async (req) => {
   try {
     const store = getStore({ name: "popcorn-scores", consistency: "strong" });
+
+    if (req.method === "GET" && new URL(req.url).searchParams.get("stats")) {
+      return json(await playerStats());
+    }
 
     if (req.method === "GET") {
       const raw = new URL(req.url).searchParams.get("levels") || "";
@@ -77,6 +118,19 @@ export default async (req) => {
       return json({ ok: false, error: "bad json" }, 400);
     }
     const { action, level, moves, device } = body || {};
+
+    if (action === "hello") {
+      if (!validDevice(device) || !validLevel(level)) return json({ ok: false, error: "bad input" }, 400);
+      const players = getStore({ name: "popcorn-players", consistency: "strong" });
+      const now = Date.now();
+      const old = await players.get(device, { type: "json" });
+      const rec = old && typeof old === "object"
+        ? { first: old.first || now, last: now, level: Math.max(old.level || 1, level), opens: (old.opens || 0) + 1 }
+        : { first: now, last: now, level, opens: 1 };
+      await players.setJSON(device, rec);
+      return json({ ok: true });
+    }
+
     if (!validLevel(level) || !validMoves(moves) || !validDevice(device)) return json({ ok: false, error: "bad input" }, 400);
 
     const list = await readBoard(store, level);

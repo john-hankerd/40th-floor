@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Popcorn Sort Players</title>
+<style>
+:root { --bg: #221b15; --card: #e6d3ab; --ink: #3b2a20; --muted: #cbbda3; --font: "Trebuchet MS", "Segoe UI", sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--muted); font-family: var(--font); padding: 24px 16px; }
+main { max-width: 520px; margin: 0 auto; display: grid; gap: 14px; }
+h1 { margin: 0 0 4px; color: #fff; font-size: 26px; }
+.grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.tile { background: var(--card); color: var(--ink); border-radius: 10px; padding: 14px; }
+.tile b { display: block; font-size: 34px; font-variant-numeric: tabular-nums; }
+.tile span { font-size: 14px; }
+table { width: 100%; border-collapse: collapse; background: var(--card); color: var(--ink); border-radius: 10px; overflow: hidden; }
+td, th { padding: 9px 12px; text-align: left; font-variant-numeric: tabular-nums; }
+th { background: #d4bf8f; }
+td:last-child, th:last-child { text-align: right; }
+p { margin: 0; font-size: 14px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Popcorn Sort players</h1>
+  <p id="since">Loading...</p>
+  <div class="grid">
+    <div class="tile"><b id="players">-</b><span>Phones that have played</span></div>
+    <div class="tile"><b id="active7">-</b><span>Played in the last 7 days</span></div>
+    <div class="tile"><b id="activeToday">-</b><span>Played today</span></div>
+    <div class="tile"><b id="newToday">-</b><span>New today</span></div>
+  </div>
+  <table><thead><tr><th>Furthest level reached</th><th>Phones</th></tr></thead><tbody id="levels"></tbody></table>
+  <p>Counts each phone once. A phone is counted again only if its browser data is cleared. No names or personal info are kept.</p>
+</main>
+<script>
+fetch("/.netlify/functions/popcorn-scores?stats=1", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+  if (!j.ok) throw new Error("bad");
+  ["players", "active7", "activeToday", "newToday"].forEach(function (k) { document.getElementById(k).textContent = j[k]; });
+  document.getElementById("since").textContent = j.players
+    ? "Counting since " + new Date(j.since).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) + ". Furthest anyone has reached: Level " + j.topLevel + "."
+    : "No players counted yet.";
+  var body = document.getElementById("levels");
+  Object.keys(j.byLevel).sort(function (a, b) { return parseInt(a, 10) - parseInt(b, 10); }).forEach(function (band) {
+    var tr = document.createElement("tr");
+    var a = document.createElement("td"); a.textContent = "Levels " + band;
+    var b = document.createElement("td"); b.textContent = j.byLevel[band];
+    tr.appendChild(a); tr.appendChild(b); body.appendChild(tr);
+  });
+}).catch(function () {
+  document.getElementById("since").textContent = "Couldn't load the numbers. Try again in a minute.";
+});
+</script>
+</body>
+</html>
