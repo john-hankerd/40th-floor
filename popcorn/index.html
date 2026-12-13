@@ -1616,28 +1616,6 @@ button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
     newGame(true);
   });
 
-  // For testing: tap the title five times fast, or open the page with #unlock, to jump to the next flavor.
-  function skipToUnlock() {
-    if (!elUnlock.hidden) return;
-    var finished = Math.ceil(level / UNLOCK_EVERY) * UNLOCK_EVERY;
-    level = finished + 1;
-    saveLevel();
-    won = true;
-    flying = [];
-    intro = false;
-    sel = -1;
-    updateHud();
-    kick();
-    showUnlock();
-  }
-  var titleTaps = [];
-  document.getElementById("title").addEventListener("click", function () {
-    var now = Date.now();
-    titleTaps = titleTaps.filter(function (t) { return now - t < 2500; });
-    titleTaps.push(now);
-    if (titleTaps.length >= 5) { titleTaps = []; skipToUnlock(); }
-  });
-
   if (window.ResizeObserver) {
     new ResizeObserver(function () { if (tubes.length) { layout(); kick(); } }).observe(stage);
   } else {
@@ -1693,7 +1671,6 @@ button:focus-visible { outline: 3px solid var(--butter); outline-offset: 2px; }
     colorImgs = imgs;
     newGame(true);
     hello();
-    if (location.hash === "#unlock") skipToUnlock();
   });
 })();
 </script>
