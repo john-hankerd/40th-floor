@@ -84,3 +84,11 @@ All5Starz already runs on Netlify, GitHub, Stripe, and Resend, and that setup wo
 3. Build the lobby/hub page first, designed to look complete even before every app is live.
 4. Get Mark It Done and All5Starz linked in under the shared login.
 5. Then build in this order: Tapin → Invoice & Estimate Builder → Mileage & Expense Tracker → Contact Manager.
+
+## Pop & Bloom game (/popbloom/)
+- 3D cannon game for Rollin' Blooms + Wooden Crate Popcorn: knock gifts off the shop counter. Direct link only (40thfloor.com/popbloom/), noindex, not on the home page.
+- Libraries are kept in popbloom/lib (three.js 0.160, cannon-es 0.20), no CDN.
+- Featured product on the counter front changes every 5 levels; tapping the counter shows it with a store link. Live name/price/photo come from netlify/functions/popbloom-products.mjs, which reads woodencratepopcorn.com/products.json. Falls back to local photos, then drawings.
+- Coupons every 10 levels (POPBLOOM10/15/20), saved on the phone; "Shop" uses the Shopify /discount/CODE link. Codes must exist in the store's Shopify Discounts.
+- Ball counts per level come from a robot-player test (3 of 4 wins), then scaled by BALL_SCALE = 0.7. Failed tries add 2 balls each.
+- Block photos: popbloom/img/photos.json (see popbloom/img/README.txt). Flowers, candy, baskets still use drawings.
