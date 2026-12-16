@@ -91,4 +91,5 @@ All5Starz already runs on Netlify, GitHub, Stripe, and Resend, and that setup wo
 - Featured product on the counter front changes every 5 levels; tapping the counter shows it with a store link. Live name/price/photo come from netlify/functions/popbloom-products.mjs, which reads woodencratepopcorn.com/products.json. Falls back to local photos, then drawings.
 - Coupons every 10 levels (POPBLOOM10/15/20), saved on the phone; "Shop" uses the Shopify /discount/CODE link. Codes must exist in the store's Shopify Discounts.
 - Ball counts per level come from a robot-player test (3 of 4 wins), then scaled by BALL_SCALE = 0.7. Failed tries add 2 balls each.
-- Block photos: popbloom/img/photos.json (see popbloom/img/README.txt). Flowers, candy, baskets still use drawings.
+- Gift shapes: popcorn = round tins (photo label), flowers = 3D vases that shatter on a hard hit (impact over SHATTER_SPEED counts as cleared), crates/candy/baskets = boxes. Ball table re-tested with these shapes.
+- Block photos: popbloom/img/photos.json (see popbloom/img/README.txt). Flower photos go on gift boxes.

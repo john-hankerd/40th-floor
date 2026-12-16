@@ -350,7 +350,7 @@ function getStage(L){
  return{rows,depth,shots:Math.max(8,Math.round(count*Math.max(.3,.55-L*.004)))+2};
 }
 // Balls per level: how many a test player needed to win 3 out of 4 tries (levels 1-40).
-const SHOTS=[10, 18, 18, 25, 28, 14, 11, 16, 13, 19, 19, 19, 14, 16, 20, 27, 24, 22, 26, 25, 18, 25, 24, 31, 21, 28, 29, 30, 20, 28, 25, 25, 26, 23, 28, 26, 21, 22, 26, 28];
+const SHOTS=[13, 19, 19, 27, 30, 14, 12, 19, 15, 21, 21, 21, 17, 18, 20, 28, 26, 22, 30, 25, 21, 24, 27, 32, 23, 29, 32, 31, 18, 27, 26, 25, 25, 25, 27, 25, 24, 22, 24, 29];
 const RETRY_BONUS=2;
 const BALL_SCALE=0.7; // one knob: lower = fewer balls on every level
 function shotsFor(L){return Math.max(6,Math.round(baseShots(L)*BALL_SCALE))}
@@ -462,12 +462,88 @@ function photoFace(img,band){
 async function loadFacePhotos(){
  try{
   const r=await fetch('img/photos.json');const d=await r.json();
-  const kinds={t:['popcorn',true],p:['flowers',false],b:['candy',false],k:['baskets',false]};
-  await Promise.all(Object.entries(kinds).map(async([k,[key,band]])=>{
-   const imgs=(await Promise.all((d[key]||[]).map(f=>loadImg('img/'+f)))).filter(Boolean);
-   if(imgs.length)faceMats[k]=imgs.map(i=>photoFace(i,band));
-  }));
+  const get=async key=>(await Promise.all((d[key]||[]).map(f=>loadImg('img/'+f)))).filter(Boolean);
+  const [pop,flw,cnd,bsk]=await Promise.all(['popcorn','flowers','candy','baskets'].map(get));
+  if(pop.length)tinSides=pop.map(tinSide);
+  const boxes=[...cnd,...flw];
+  if(boxes.length)faceMats.b=boxes.map(i=>photoFace(i,false));
+  if(bsk.length)faceMats.k=bsk.map(i=>photoFace(i,false));
  }catch(e){}
+}
+// ---------- round tins ----------
+const TIN_R=.36,TIN_H=.78;
+const tinGeo=new THREE.CylinderGeometry(TIN_R,TIN_R,TIN_H,28);
+const lidMats=['#c9213a','#b8b8bd','#2f6f8f','#d9a520'].map(c=>new THREE.MeshPhongMaterial({color:c,shininess:80,specular:'#666'}));
+function tinSide(img){
+ const tex=canvasTex(512,256,(g,w,h)=>{
+  const m=Math.min(img.width,img.height);
+  for(let i=0;i<2;i++)g.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,i*w/2,0,w/2,h);
+  g.fillStyle='#3b2a20e6';g.fillRect(0,h-50,w,40);
+  g.fillStyle='#f1e4c8';g.font='700 24px Fredoka, sans-serif';g.textAlign='center';g.textBaseline='middle';
+  g.fillText('WOODEN CRATE',w/4,h-30);g.fillText('WOODEN CRATE',w*3/4,h-30);
+  g.fillStyle='#ffffff55';g.fillRect(0,0,w,8);g.fillRect(0,h-8,w,8);
+ });
+ return new THREE.MeshPhongMaterial({map:tex,shininess:40,specular:'#333'});
+}
+let tinSides=[(()=>{const tex=canvasTex(512,256,(g,w,h)=>{
+ for(let x=0,i=0;x<w;x+=32,i++){g.fillStyle=i%2?'#fff':'#d9324a';g.fillRect(x,0,32,h)}
+ g.fillStyle='#3b2a20e6';g.fillRect(0,h-50,w,40);g.fillStyle='#f1e4c8';g.font='700 24px Fredoka, sans-serif';g.textAlign='center';g.textBaseline='middle';
+ g.fillText('WOODEN CRATE',w/4,h-30);g.fillText('WOODEN CRATE',w*3/4,h-30);
+});return new THREE.MeshPhongMaterial({map:tex,shininess:40})})()];
+const pick1=a=>a[Math.floor(Math.random()*a.length)];
+function makeTin(){
+ const lid=pick1(lidMats);
+ return new THREE.Mesh(tinGeo,[pick1(tinSides),lid,lid]);
+}
+
+// ---------- vases that shatter ----------
+const VASE_R=.29,VASE_H=.8;
+const vasePts=[[0,-.4],[.17,-.4],[.24,-.33],[.29,-.18],[.28,-.02],[.2,.1],[.13,.16],[.15,.2],[.15,.22],[.12,.22]].map(([x,y])=>new THREE.Vector2(x,y));
+const vaseGeo=new THREE.LatheGeometry(vasePts,24);
+const VASE_COLORS=['#e85d8a','#7fa37a','#f4efe6','#3c6fb0','#f2b134','#9b5de5'];
+const vaseMats=VASE_COLORS.map(c=>new THREE.MeshPhongMaterial({color:c,shininess:90,specular:'#888',side:THREE.DoubleSide}));
+const stemMat=new THREE.MeshLambertMaterial({color:'#4f8a45'});
+const stemGeo=new THREE.CylinderGeometry(.015,.015,.22,5);
+const bloomGeo=new THREE.SphereGeometry(.09,10,8),eyeGeo=new THREE.SphereGeometry(.04,8,6);
+const BLOOMS=['#e8456b','#ffcf3f','#9b5de5','#ff8fb3','#ffffff','#ff7a3d'].map(c=>new THREE.MeshLambertMaterial({color:c}));
+const eyeMat=new THREE.MeshLambertMaterial({color:'#7a4a2e'});
+function makeVase(){
+ const g=new THREE.Group(),mi=Math.floor(Math.random()*vaseMats.length);
+ g.add(new THREE.Mesh(vaseGeo,vaseMats[mi]));
+ const n=3+Math.floor(Math.random()*3);
+ for(let i=0;i<n;i++){
+  const a=i/n*Math.PI*2+Math.random(),rr2=i===0?0:.08;
+  const x=Math.cos(a)*rr2,z=Math.sin(a)*rr2,y=.3+Math.random()*.06;
+  const st=new THREE.Mesh(stemGeo,stemMat);st.position.set(x*.5,.2,z*.5);st.rotation.set(z*1.5,0,-x*1.5);g.add(st);
+  const b=new THREE.Mesh(bloomGeo,pick1(BLOOMS));b.position.set(x,y,z);b.scale.y=.75;g.add(b);
+  const e=new THREE.Mesh(eyeGeo,eyeMat);e.position.set(x,y+.045,z);g.add(e);
+ }
+ g.userData.color=VASE_COLORS[mi];
+ return g;
+}
+const SHATTER_SPEED=5.5;
+const shardGeo=new THREE.TetrahedronGeometry(.09);
+let shards=[];
+function shatter(it){
+ const p=it.mesh.position,col=it.mesh.userData.color;
+ const mat=vaseMats[VASE_COLORS.indexOf(col)]||vaseMats[0];
+ for(let i=0;i<14;i++){
+  const m=new THREE.Mesh(shardGeo,i<10?mat:pick1(BLOOMS));
+  m.position.set(p.x+(Math.random()-.5)*.4,p.y+(Math.random()-.3)*.5,p.z+(Math.random()-.5)*.3);
+  m.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);
+  m.scale.setScalar(.6+Math.random()*.9);m.castShadow=true;scene.add(m);
+  shards.push({m,v:new THREE.Vector3((Math.random()-.5)*.12,Math.random()*.12+.03,(Math.random()-.5)*.12+.03),s:new THREE.Vector3(Math.random()*.3,Math.random()*.3,Math.random()*.3),life:55+Math.random()*20});
+ }
+ burst(new THREE.Vector3(p.x,p.y,p.z),['#ffffff',col,'#ffd23f'],10,1.2);
+}
+function stepShards(){
+ shards=shards.filter(o=>{
+  o.v.y-=.008;o.m.position.add(o.v);
+  if(o.m.position.y<FLOOR_Y+.05){o.m.position.y=FLOOR_Y+.05;o.v.set(o.v.x*.5,-o.v.y*.3,o.v.z*.5)}
+  o.m.rotation.x+=o.s.x;o.m.rotation.y+=o.s.y;o.life--;
+  if(o.life<20)o.m.scale.multiplyScalar(.9);
+  if(o.life<=0){scene.remove(o.m);return false}return true;
+ });
 }
 function matFor(k){const l=faceMats[k];return l&&l.length?l[Math.floor(Math.random()*l.length)]:mats[k]}
 for(const k of 'ctbpk'){
@@ -504,7 +580,8 @@ function clearScene(){
  for(const it of items)scene.remove(it.mesh);
  for(const b of balls)scene.remove(b.mesh);
  for(const p of parts)scene.remove(p.mesh);
- items=[];balls=[];parts=[];fading=[];
+ for(const o of shards)scene.remove(o.m);
+ items=[];balls=[];parts=[];fading=[];shards=[];
 }
 function build(){
  clearScene();
@@ -527,12 +604,18 @@ function build(){
    if(k==='.')return;
    const x=(col-(row.length-1)/2)*S*1.01;
    const y=(n-1-r)*S*1.005+S/2+.002;
-   const body=new CANNON.Body({mass:k==='c'?3.2:.8,material:boxMatP,shape:new CANNON.Box(new CANNON.Vec3(S/2,S/2,S/2)),sleepSpeedLimit:.2,sleepTimeLimit:.4,linearDamping:.05,angularDamping:.1});
+   let shape,mass=.8,mesh;
+   if(k==='t'){shape=new CANNON.Cylinder(TIN_R,TIN_R,TIN_H,12);mesh=makeTin()}
+   else if(k==='p'){shape=new CANNON.Cylinder(VASE_R,VASE_R,VASE_H,12);mass=.6;mesh=makeVase()}
+   else{shape=new CANNON.Box(new CANNON.Vec3(S/2,S/2,S/2));if(k==='c')mass=3.2;mesh=new THREE.Mesh(boxGeo,matFor(k))}
+   const body=new CANNON.Body({mass,material:boxMatP,shape,sleepSpeedLimit:.2,sleepTimeLimit:.4,linearDamping:.05,angularDamping:.1});
    body.position.set(x,y,z);
    world.addBody(body);
-   const mesh=new THREE.Mesh(boxGeo,matFor(k));mesh.castShadow=mesh.receiveShadow=true;mesh.userData.item=true;
+   mesh.traverse(o=>{o.castShadow=o.receiveShadow=true});mesh.userData.item=true;
    scene.add(mesh);
-   items.push({body,mesh,k,cleared:false});
+   const it={body,mesh,k,cleared:false,smash:false};
+   if(k==='p')body.addEventListener('collide',e=>{if(Math.abs(e.contact.getImpactVelocityAlongNormal())>SHATTER_SPEED)it.smash=true});
+   items.push(it);
   }));
  }
  shots=shotsFor(level)+fails*RETRY_BONUS;goneAt=0;winAt=0;
@@ -610,6 +693,7 @@ function frame(now){
    if(it.cleared)continue;
    it.mesh.position.copy(it.body.position);it.mesh.quaternion.copy(it.body.quaternion);
    const p=it.body.position;
+   if(it.smash){it.cleared=true;changed=true;world.removeBody(it.body);scene.remove(it.mesh);shatter(it);continue}
    if(p.y<-.35||Math.abs(p.x)>CW/2+.6||p.z>CD/2+.6||p.z<-CD/2-.6){
     it.cleared=true;changed=true;world.removeBody(it.body);fading.push({mesh:it.mesh,t:1});
     burst(new THREE.Vector3(p.x,Math.max(p.y,.2),p.z),['#ff8fb3','#ffc2d6','#e85d8a','#ffd23f'],8,1);
@@ -629,6 +713,7 @@ function frame(now){
   }
  }
  parts=parts.filter(p=>{p.mesh.position.add(p.v);p.v.y-=.006;p.life--;p.mesh.scale.setScalar(Math.max(.01,p.life/50));if(p.life<=0)scene.remove(p.mesh);return p.life>0});
+ stepShards();
  fading=fading.filter(f=>{f.t-=.08;f.mesh.scale.setScalar(Math.max(.01,f.t));if(f.t<=0){scene.remove(f.mesh);return false}return true});
  kick*=.82;barrel.position.z=kick*.35;
  renderer.render(scene,camera);
