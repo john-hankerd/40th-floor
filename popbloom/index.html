@@ -350,7 +350,7 @@ function getStage(L){
  return{rows,depth,shots:Math.max(8,Math.round(count*Math.max(.3,.55-L*.004)))+2};
 }
 // Balls per level: how many a test player needed to win 3 out of 4 tries (levels 1-40).
-const SHOTS=[13, 19, 19, 27, 30, 14, 12, 19, 15, 21, 21, 21, 17, 18, 20, 28, 26, 22, 30, 25, 21, 24, 27, 32, 23, 29, 32, 31, 18, 27, 26, 25, 25, 25, 27, 25, 24, 22, 24, 29];
+const SHOTS=[12, 18, 17, 24, 28, 13, 12, 17, 14, 19, 20, 19, 17, 16, 19, 27, 26, 21, 27, 24, 22, 21, 26, 30, 22, 27, 30, 29, 19, 24, 23, 24, 24, 24, 26, 23, 24, 21, 24, 28];
 const RETRY_BONUS=2;
 const BALL_SCALE=0.7; // one knob: lower = fewer balls on every level
 function shotsFor(L){return Math.max(6,Math.round(baseShots(L)*BALL_SCALE))}
@@ -524,6 +524,8 @@ function makeVase(){
 const SHATTER_SPEED=5.5;
 const shardGeo=new THREE.TetrahedronGeometry(.09);
 let shards=[];
+// Removing a gift must wake the gifts that were resting on it, or they hang in the air.
+function dropBody(b){world.removeBody(b);for(const o of world.bodies)if(o.mass>0)o.wakeUp()}
 function shatter(it){
  const p=it.mesh.position,col=it.mesh.userData.color;
  const mat=vaseMats[VASE_COLORS.indexOf(col)]||vaseMats[0];
@@ -693,9 +695,9 @@ function frame(now){
    if(it.cleared)continue;
    it.mesh.position.copy(it.body.position);it.mesh.quaternion.copy(it.body.quaternion);
    const p=it.body.position;
-   if(it.smash){it.cleared=true;changed=true;world.removeBody(it.body);scene.remove(it.mesh);shatter(it);continue}
+   if(it.smash){it.cleared=true;changed=true;dropBody(it.body);scene.remove(it.mesh);shatter(it);continue}
    if(p.y<-.35||Math.abs(p.x)>CW/2+.6||p.z>CD/2+.6||p.z<-CD/2-.6){
-    it.cleared=true;changed=true;world.removeBody(it.body);fading.push({mesh:it.mesh,t:1});
+    it.cleared=true;changed=true;dropBody(it.body);fading.push({mesh:it.mesh,t:1});
     burst(new THREE.Vector3(p.x,Math.max(p.y,.2),p.z),['#ff8fb3','#ffc2d6','#e85d8a','#ffd23f'],8,1);
    }
   }
