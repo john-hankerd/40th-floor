@@ -1,9 +1,10 @@
-import {logo,icon,scatter,avatars} from './art.js';
+import {logo,icon,avatars} from './art.js';
+import {updateSeason} from './season.js';
 import {drawQR} from './qr.js';
 
 const $=s=>document.querySelector(s);
 const app=$('#app'), controls=$('#controls'), modal=$('#modal');
-$('#sprinkles').innerHTML=scatter();
+let draftGuess='';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>(n||0).toLocaleString('en-US');
 const pretty=c=>c.slice(0,3)+' '+c.slice(3);
@@ -23,6 +24,9 @@ let room,key,code,tv=false,offset=null,identity='',generation=0,timer,noticeTime
 const players=()=>room.players.slice().sort((a,b)=>b.score-a.score);
 const isHost=()=>room?.me && room.host===room.me;
 const now=()=>Date.now()+(offset||0);
+const refreshTheme=()=>updateSeason(now());
+setInterval(refreshTheme,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshTheme()});
 function notice(msg,ms=3900){
   $('#notice').textContent=msg;
   clearTimeout(noticeTimer);
@@ -59,6 +63,7 @@ function home(display=false,prior=''){
     ${!display&&/^\d{6}$/.test(prev)&&read(prev)?button('rejoin','Rejoin room '+pretty(prev),'rejoin'):''}
     ${!display?button('tv',icon('tv')+' Open TV display','link'):''}
   </div>`;
+  refreshTheme();
   $('#code').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)};
   $('#enter').onsubmit=e=>{e.preventDefault(); connect($('#code').value,display)};
 }
@@ -126,7 +131,7 @@ function begin(r){
 function schedule(){
   clearTimeout(timer);if(!room||document.hidden)return;
   const left=room.until-now();
-  let delay=room.phase==='end'?6500:room.phase==='lobby'||room.paused?1750:room.phase==='ask'?2000:1350;
+  let delay=room.phase==='end'?6500:room.phase==='lobby'||room.paused?1200:room.phase==='ask'?2000:1350;
   if(room.until&&!room.paused)delay=Math.min(delay,Math.max(220,left+65));
   if(loss)delay=Math.min(9000,1000*loss);
   timer=setTimeout(sync,delay);
@@ -159,7 +164,10 @@ async function send(action,value){
 function accept(r){
   if(room&&r.version<=room.version)return;
   const old=room;
+  if(!old||r.turn!==old.turn) draftGuess='';
+  else if($('#guess'))draftGuess=$('#guess').value;
   room=r;
+  refreshTheme();
   // Updating the answer count must not interrupt typing, focus, or the phone keyboard.
   const id=[r.turn,r.paused,r.phase,r.next,r.mine,r.players.length,r.mode].join('/');
   if(identity===id || (r.phase==='ask'&&old?.turn===r.turn&&old.paused===r.paused&&old.mine===r.mine)){
@@ -167,10 +175,10 @@ function accept(r){
     return;
   }
   identity=id;
-  if(old?.turn!==r.turn) window.scrollTo(0,0);
+  if(old?.turn!==r.turn || r.paused!==old?.paused) window.scrollTo(0,0);
   document.body.className='playing '+r.phase+(tv?' tv':'');
   controls.innerHTML=button('invite',icon('people')+' '+pretty(code),'chip','aria-label="Invite players, room '+code+'"')+
-    (isHost()&&r.until?button(r.paused?'resume':'pause',icon(r.paused?'play':'pause'),'chip','aria-label="'+(r.paused?'Resume':'Pause')+'"'):'')+
+    (isHost()&&r.until?button(r.paused?'resume':'pause',icon(r.paused?'play':'pause')+(r.paused?' Resume':' Pause'),'chip break-control'):'')+
     button('leave',icon('exit'),'chip','aria-label="Leave room"');
   if(r.phase==='lobby')lobby();
   else if(r.phase==='end')finish();
@@ -247,16 +255,17 @@ function live(){
   <div class="hud"><span>${q.double?'Final · 2×':'Round '+r.round+' / '+r.rounds}</span><strong id="clock"></strong><span>${me?fmt(me.score)+' pts':'TV display'}</span></div>
   <div class="track"><div id="bar"></div></div>
   <div class="eyebrow">${esc(q.category)}</div>
-  ${r.paused?`<h1>Game paused</h1>${isHost()?button('resume',icon('play')+' Resume game','btn gold'):'<p>Waiting for the host…</p>'}`:
+  ${r.paused?`<div class="break-screen" role="status"><h1>Game paused</h1><p class="sub">${isHost()?'Everyone’s timer is stopped.':nameOf(r.host)+' will resume the game.'}</p>${isHost()?button('resume',icon('play')+' Resume game','btn gold'):''}</div>`:
   `<div id="ready" hidden>Get ready!</div><div id="open"><h1>${prompt(q)}</h1>${show?reveal(q):answering(q)}</div>`}
   </section>${show||tv?board():''}</div>`;
+  if($('#guess'))$('#guess').value=draftGuess;
   if($('#number'))$('#number').onsubmit=e=>{e.preventDefault();if(now()>=room.start&&now()<room.until)send('answer',Number($('#guess').value))};
 }
 function tick(){
   const r=room;
   if(!r?.until||!$('#clock'))return;
   const t=r.paused||now(),pre=t<r.start,left=Math.max(0,(pre?r.start:r.until)-t);
-  $('#clock').textContent=r.paused?'Ⅱ':Math.ceil(left/1000)+'s';
+  $('#clock').textContent=Math.ceil(left/1000)+'s';
   $('#bar').style.width=(pre?100:100*left/(r.until-r.start))+'%';
   if(r.paused)return;
   $('#ready').hidden=!pre; $('#open').hidden=pre;

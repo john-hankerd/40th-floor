@@ -123,3 +123,21 @@ test('host switches a rematch to Holiday mix without changing rooms',async()=>{
   assert.equal(shared.mode,'holiday');
   assert.equal(shared.question.text,start.question.text);
 });
+
+test('a host break during results preserves points and the category deadline',async()=>{
+  const {host,guest,req}=await setup();
+  const r=await req(host,'start',0,null,t);
+  await req(host,'answer',r.turn,keyOf(r.question),r.start+300);
+  const board=await req(guest,'answer',r.turn,keyOf(r.question),r.start+600);
+  const at=board.start+1000, gap=5*60000;
+  const paused=await req(host,'pause',board.turn,null,at);
+  const during=await req(guest,'sync',board.turn,null,at+gap-100);
+  assert.equal(during.paused,at);
+  assert.equal(during.phase,'show');
+  assert.deepEqual(during.players,board.players);
+  await assert.rejects(req(host,'choose',board.turn,paused.choices[0],at+gap-50),/closed/);
+  const after=await req(host,'resume',board.turn,null,at+gap);
+  assert.equal(after.until,board.until+gap);
+  const pick=await req(host,'choose',board.turn,paused.choices[0],at+gap+250);
+  assert.equal(pick.next,paused.choices[0]);
+});

@@ -43,9 +43,9 @@ export const logo=`<svg role="img" aria-label="Party Floor" class="logo" viewBox
     <path d="M-54 20Q-91 26 -88 -7M54 10Q94 4 80 -26" stroke-width="8"/>
     <circle r="61" fill="#ff83ad"/>
     <path d="M-43 -26Q-48 -19 -49 -11" stroke="#ffd2de" stroke-width="8"/>
-    <path d="M-35 -51L2 -111L34 -51Q0 -39 -35 -51Z" fill="#9964fc"/>
+    <g class="party-hat"><path d="M-35 -51L2 -111L34 -51Q0 -39 -35 -51Z" fill="#9964fc"/>
     <path d="M-19 -77L14 -88L21 -74L-29 -58Z" fill="#ffe145" stroke-width="3"/>
-    <circle cx="2" cy="-112" r="10" fill="#ffe145"/>
+    <circle cx="2" cy="-112" r="10" fill="#ffe145"/></g><g class="season-hat"></g>
     ${face(false)}
   </g></g></g>
   <g transform="rotate(-4 400 143)">
@@ -76,12 +76,3 @@ export function icon(id){
   return '<svg class="icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+pics[id]+'</svg>';
 }
 export const avatars=['🦊','🐸','🐼','🐯','🐵','🐧','🦁','🐨'];
-export function scatter(){
-  const shapes=['M1 8Q10 -5 13 10T26 10','M4 5L8 16','M2 10L8 2L14 12L21 4','M4 7A5 5 0 1 0 14 7A5 5 0 1 0 4 7'];
-  let seed=54; const rand=()=>((seed=seed*16807%2147483647)/2147483647);
-  return Array.from({length:58},(_,i)=>{
-    const x=(i%10+rand())*10,y=(Math.floor(i/10)+rand())*16.6;
-    if(x>29 && x<71) return '';
-    return `<svg style="left:${x}%;top:${y}%;transform:rotate(${rand()*360}deg);width:${12+rand()*23}px" viewBox="-4 -5 36 28"><path d="${shapes[i%4]}" fill="none" stroke="${['#fff9de','#f55491','#8061ec','#ffda3b','#127f94'][i%5]}" stroke-width="${i%4===1?8:4}" stroke-linecap="round"/></svg>`;
-  }).join('');
-}
