@@ -12,6 +12,17 @@ function shuffle(input){
 }
 const categories=Object.keys(trivia);
 const modes=['mix','holiday','trivia'];
+const spots=['popcorn','blooms','john','decks'];
+function halftime(r,now){
+  // The winning room write chooses for everyone, once per match.
+  const options=spots.filter(id=>id!==r.lastSpot);
+  r.lastSpot=options[randomInt(options.length)];
+  r.phase='halftime'; r.turn++;
+  r.start=now+2200; // Title card before the full 20-second spot.
+  r.until=r.start+20000;
+  r.q={type:'trivia',category:'Halftime',text:'Play resumes automatically.',options:[]};
+  r.eligible=[]; r.answers={}; r.result=null; r.choices=[]; r.captain=null;
+}
 function setMode(r,mode){
   check(modes.includes(mode),'Choose a valid game style.');
   r.mode=mode;
@@ -129,7 +140,8 @@ function advance(r,now){
   else if(r.round===r.rounds){r.phase='end'; r.turn++; r.until=null;}
   else{
     if(r.choices.length&&!r.next) r.next=r.choices[0];
-    openRound(r,now);
+    if(r.phase==='show' && r.round===Math.ceil(r.rounds/2)) halftime(r,now);
+    else openRound(r,now);
   }
   return true;
 }
@@ -186,6 +198,7 @@ export function view(r,me,now){
   const {code,players,version,host,round,rounds,mode,turn,phase,start,until,paused,choices,next,captain,q,result}=r;
   const {correct,...publicQ}=q||{};
   return {code,version,host,round,rounds,mode,turn,phase,start,until,paused,choices,next,captain,result,now,
+    spot:phase==='halftime'?r.lastSpot:undefined,
     me:me?.id,players:players.map(({id,name,icon,score})=>({id,name,icon,score})),
     eligible:r.eligible?.includes(me?.id),total:r.eligible?.length,count:Object.keys(r.answers).length,
     mine:r.answers[me?.id]?.v,question:q && publicQ};

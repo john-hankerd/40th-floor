@@ -1,5 +1,6 @@
 import {logo,icon,avatars} from './art.js';
 import {updateSeason} from './season.js';
+import {showHalftime, tickHalftime, stopHalftime, previewHalftime} from './halftime.js';
 import {drawQR} from './qr.js';
 
 const $=s=>document.querySelector(s);
@@ -43,10 +44,12 @@ function how(){
   <p><b>Most likely to.</b> Pick a player. Everyone who backed a top vote-getter gets 500 points. Ties count.</p>
   <p><b>Closest wins.</b> Enter a whole number. The closest three guesses earn 1,000, 600 and 300 points. Ties share the higher score.</p>
   <p><b>In the spotlight.</b> Predict one player’s secret choice. Correct guesses earn 750. The featured player also earns 750 if anyone guesses right.</p>
+  <p><b>Halftime.</b> After the midpoint results, everyone sees the same 20-second commercial. Play resumes automatically.</p>
   <p><b>Finish strong.</b> The last trivia question is worth double. Highest total wins. Late arrivals start next round. Reopen the invitation in the same browser to reconnect.</p></div>
   ${button('close','Got it','btn gold')}`);
 }
 function home(display=false,prior=''){
+  stopHalftime();
   generation++; clearTimeout(timer); room=null; key=null; tv=display; identity=''; offset=null; loss=0;
   history.replaceState(null,'','/party/');
   document.body.className='home';
@@ -180,6 +183,12 @@ function accept(r){
   controls.innerHTML=button('invite',icon('people')+' '+pretty(code),'chip','aria-label="Invite players, room '+code+'"')+
     (isHost()&&r.until?button(r.paused?'resume':'pause',icon(r.paused?'play':'pause')+(r.paused?' Resume':' Pause'),'chip break-control'):'')+
     button('leave',icon('exit'),'chip','aria-label="Leave room"');
+  if(r.phase==='halftime'){
+    showHalftime(app,r.spot,r.paused,isHost());
+    tick();
+    return;
+  }
+  if(old?.phase==='halftime')stopHalftime();
   if(r.phase==='lobby')lobby();
   else if(r.phase==='end')finish();
   else live();
@@ -263,6 +272,7 @@ function live(){
 }
 function tick(){
   const r=room;
+  if(r?.phase==='halftime')return tickHalftime((r.paused||now())-r.start);
   if(!r?.until||!$('#clock'))return;
   const t=r.paused||now(),pre=t<r.start,left=Math.max(0,(pre?r.start:r.until)-t);
   $('#clock').textContent=Math.ceil(left/1000)+'s';
@@ -296,5 +306,10 @@ document.addEventListener('click',async e=>{
 });
 const query=new URLSearchParams(location.search);
 const initial=query.get('room')||query.get('tv');
-home();
-if(initial)connect(initial,query.has('tv'));
+if(!initial && query.get('preview')==='halftime'){
+  refreshTheme();
+  previewHalftime(app,controls);
+}else{
+  home();
+  if(initial)connect(initial,query.has('tv'));
+}

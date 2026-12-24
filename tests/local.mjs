@@ -26,7 +26,7 @@ export function start(port=8787){
       if(!/^\/party\/([\w.-]+)?$/.test(url)){res.writeHead(404);res.end();return}
       const file=url==='/party/'?'index.html':url.slice(7);
       const data=await readFile(new URL('../party/'+file,import.meta.url));
-      res.setHeader('Content-Type',file.endsWith('css')?'text/css':file.endsWith('js')?'text/javascript':'text/html');
+      res.setHeader('Content-Type',file.endsWith('wav')?'audio/wav':file.endsWith('css')?'text/css':file.endsWith('js')?'text/javascript':'text/html');
       res.end(data);
     }catch(e){res.writeHead(e.status||500);res.end(JSON.stringify({error:e.message}))}
   }).listen(port,'127.0.0.1');

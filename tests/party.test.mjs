@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {spots,filmFrame} from '../party/commercials.js';
 import {memoryStore} from './local.mjs';
 import {play} from '../netlify/functions/party/service.mjs';
 import {trivia} from '../netlify/functions/party/questions.mjs';
@@ -92,6 +93,10 @@ for(const mode of ['holiday','trivia','mix'])test(mode+' · full thirty-round ga
     assert.equal(r.result.gains[host.me],{trivia:i===30?1900:950,closest:600,vote:500,spotlight:750}[q.type]);
     if(r.captain)await req(host,'choose',r.turn,r.choices[0],r.start+1000);
     r=await req(host,'sync',r.turn,null,r.until+1);
+    if(i===15){
+      assert.equal(r.phase,'halftime');
+      r=await req(host,'sync',r.turn,null,r.until);
+    }
   }
   assert.equal(r.phase,'end');
   const lobby=await req(host,'again',r.turn,null,r.now+10);
@@ -140,4 +145,60 @@ test('a host break during results preserves points and the category deadline',as
   assert.equal(after.until,board.until+gap);
   const pick=await req(host,'choose',board.turn,paused.choices[0],at+gap+250);
   assert.equal(pick.next,paused.choices[0]);
+});
+
+for(const length of [5,10,20,30])test('one synchronized halftime per game of '+length+' rounds',async()=>{
+  const {host,guest,req}=await setup(length,'trivia');
+  let r=host, lastAd;
+  for(let game=0; game<2; game++){
+    if(game)r=await req(host,'again',r.turn,'trivia',r.now+10);
+    r=await req(host,'start',r.turn,null,r.now+10);
+    for(let n=1;n<=length;n++){
+      assert.equal(r.phase,'ask');assert.equal(r.round,n);
+      assert.equal(r.spot,undefined);
+      const correct=keyOf(r.question);
+      await req(guest,'answer',r.turn,correct,r.start+300);
+      r=await req(host,'answer',r.turn,correct,r.start+400);
+      const picked=r.choices[1], scores=r.players;
+      if(picked)r=await req(guest,'choose',r.turn,picked,r.start+400);
+      const next=await Promise.all([host,guest,null].map(p=>req(p,p?'sync':'watch',r.turn,null,r.until)));
+      r=next[0];
+      if(n===Math.ceil(length/2)){
+        assert.equal(r.phase,'halftime');
+        assert.equal(r.start-r.now,2200);assert.equal(r.until-r.start,20000);
+        assert.ok(Object.hasOwn(spots,r.spot));
+        assert.notEqual(r.spot,lastAd);lastAd=r.spot;
+        for(const screen of next){
+          assert.equal(screen.spot,r.spot);assert.equal(screen.start,r.start);assert.equal(screen.until,r.until);
+        }
+        await assert.rejects(req(guest,'answer',r.turn,0,r.start+30),/closed/);
+        await assert.rejects(req(guest,'pause',r.turn,null,r.start+40),/host/);
+        const p=await req(host,'pause',r.turn,null,r.start+6000);
+        const still=await req(null,'watch',null,null,p.paused+90000);
+        assert.equal(still.spot,r.spot);assert.equal(still.paused,p.paused);
+        const resumed=await req(host,'resume',p.turn,null,p.paused+90000);
+        assert.equal(resumed.until-resumed.now,14000);
+        assert.equal((await req(guest,'sync',r.turn,null,resumed.until-1)).phase,'halftime');
+        r=await req(guest,'sync',r.turn,null,resumed.until);
+        assert.deepEqual(r.players,scores);
+        assert.equal(r.start-r.now,2500);
+        assert.equal(r.question.category,picked);
+      }
+    }
+    assert.equal(r.phase,'end');
+  }
+});
+
+test('each commercial has four distinct scenes and a contact card',()=>{
+  assert.equal(Object.keys(spots).length,4);
+  for(const ad of Object.values(spots)){
+    assert.equal(ad.lines.length,4);
+    const scenes=ad.lines.map((_,i)=>filmFrame(ad,i));
+    assert.equal(new Set(scenes).size,4);
+    for(const svg of scenes){
+      assert.match(svg,/role="img" aria-label="/);
+      assert.doesNotMatch(svg,/undefined|NaN|<script/);
+    }
+    assert.match(scenes.at(-1),/\.com|\d{3}-\d{3}-\d{4}/);
+  }
 });
