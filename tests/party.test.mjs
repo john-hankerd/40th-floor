@@ -96,4 +96,30 @@ for(const mode of ['holiday','trivia','mix'])test(mode+' · full thirty-round ga
   assert.equal(r.phase,'end');
   const lobby=await req(host,'again',r.turn,null,r.now+10);
   assert.equal(lobby.phase,'lobby');assert.equal(lobby.players[0].score,0);
+  assert.equal(lobby.mode,mode);
+});
+
+test('host switches a rematch to Holiday mix without changing rooms',async()=>{
+  const {host,guest,req,code}=await setup(5,'trivia');
+  let r=await req(host,'start',0,null,t);
+  while(r.phase!=='end')r=await req(host,'sync',r.turn,null,r.until+1);
+  await assert.rejects(req(guest,'again',r.turn,'holiday',r.now+1),/host/);
+  await assert.rejects(req(host,'again',r.turn,'invalid',r.now+1),/valid/);
+  const reset=await req(host,'again',r.turn,'holiday',r.now+2);
+  assert.equal(reset.mode,'holiday');
+  assert.equal(reset.code,code);
+  assert.deepEqual(reset.players.map(p=>p.id),[host.me,guest.me]);
+  assert.equal(reset.rounds,5);
+  const turn=reset.turn;
+  await assert.rejects(req(guest,'style',turn,'mix',r.now+3),/host/);
+  await assert.rejects(req(host,'style',turn,'bogus',r.now+3),/valid/);
+  await req(host,'style',turn,'mix',r.now+4);
+  assert.equal((await req(guest,'sync',turn,null,r.now+5)).mode,'mix');
+  await req(host,'style',turn,'holiday',r.now+6);
+  const start=await req(host,'start',turn,null,r.now+7);
+  assert.equal(start.question.category,'Christmas');
+  await assert.rejects(req(host,'style',start.turn,'mix',r.now+8),/before starting/);
+  const shared=await req(guest,'sync',start.turn,null,r.now+9);
+  assert.equal(shared.mode,'holiday');
+  assert.equal(shared.question.text,start.question.text);
 });

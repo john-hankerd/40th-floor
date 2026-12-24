@@ -11,6 +11,11 @@ function shuffle(input){
   return a;
 }
 const categories=Object.keys(trivia);
+const modes=['mix','holiday','trivia'];
+function setMode(r,mode){
+  check(modes.includes(mode),'Choose a valid game style.');
+  r.mode=mode;
+}
 const pool={vote,closest,spotlight,...trivia};
 const rotations=['trivia','trivia','vote','trivia','closest','trivia','spotlight','trivia','vote','trivia'];
 const label={vote:'Most likely to',spotlight:'In the spotlight',closest:'Closest wins'};
@@ -18,7 +23,7 @@ export const ttl=6*3600000;
 
 export function makeRoom(code,body,now){
   const rounds=[5,10,20,30].includes(body.rounds)?body.rounds:10;
-  const mode=['mix','holiday','trivia'].includes(body.mode)?body.mode:'mix';
+  const mode=modes.includes(body.mode)?body.mode:'mix';
   const r={code,created:now,version:0,phase:'lobby',round:0,rounds,mode,players:[],used:{},answers:{},turn:0};
   const me=add(r,body);
   r.host=me.id;
@@ -138,6 +143,9 @@ export function change(r,b,now){
   if(b.turn!==r.turn) return {me,changed};
   const host=me.id===r.host;
   switch(b.action){
+    case 'style':
+      check(host && r.phase==='lobby','Only the host can change the game style before starting.');
+      setMode(r,b.value); break;
     case 'start':
       check(host && r.phase==='lobby','Only the host can start.');
       openRound(r,now); break;
@@ -166,6 +174,7 @@ export function change(r,b,now){
     }
     case 'again':
       check(host&&r.phase==='end','The host can start a rematch after the final.');
+      if(b.value!==undefined && b.value!==null) setMode(r,b.value);
       Object.assign(r,{turn:r.turn+1,round:0,phase:'lobby',q:null,answers:{},result:null,used:{},next:null,captain:null,choices:[],eligible:null,start:null});
       for(const p of r.players) p.score=0;
       break;

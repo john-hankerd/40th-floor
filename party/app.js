@@ -8,6 +8,12 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmt=n=>(n||0).toLocaleString('en-US');
 const pretty=c=>c.slice(0,3)+' '+c.slice(3);
 const modes={mix:'Party mix',holiday:'Holiday mix',trivia:'Trivia only'};
+function stylePicker(selected,label='Game style'){
+  const options=Object.entries(modes).map(([value,title])=>
+    `<option value="${value}" ${value===selected?'selected':''}>${title}</option>`
+  ).join('');
+  return `<div class="stylePicker"><label for="style">${label}</label><select id="style">${options}</select></div>`;
+}
 const read=k=>{try{return localStorage.getItem('pf.'+k)}catch{return null}};
 const save=(k,v)=>{try{localStorage.setItem('pf.'+k,v)}catch{}};
 const qrLink=c=>location.origin+'/party/?room='+c;
@@ -155,7 +161,7 @@ function accept(r){
   const old=room;
   room=r;
   // Updating the answer count must not interrupt typing, focus, or the phone keyboard.
-  const id=[r.turn,r.paused,r.phase,r.next,r.mine,r.players.length].join('/');
+  const id=[r.turn,r.paused,r.phase,r.next,r.mine,r.players.length,r.mode].join('/');
   if(identity===id || (r.phase==='ask'&&old?.turn===r.turn&&old.paused===r.paused&&old.mine===r.mine)){
     if($('#count'))$('#count').textContent=r.count+' / '+r.total+' locked in';
     return;
@@ -177,13 +183,25 @@ function shareBlock(){
 function qr(){drawQR($('#modal[open] #qr')||$('#qr'),qrLink(code))}
 function lobby(){
   const r=room;
-  app.innerHTML=`<section class="panel room"><h1>Party Floor</h1><p class="sub">${modes[r.mode]} · ${r.rounds} rounds</p>
+  app.innerHTML=`<section class="panel room"><h1>Party Floor</h1><p class="sub">${isHost()?'':modes[r.mode]+' · '}${r.rounds} rounds</p>
   ${shareBlock()}
   <h3>${icon('people')} Players (${r.players.length})</h3>
   <div class="roster">${r.players.map(p=>`<div><span>${avatars[p.icon]}</span>${esc(p.name)} ${p.id===r.host?icon('crown'):''}${p.id===r.me?'<small>(you)</small>':''}</div>`).join('')}</div>
-  ${isHost()?button('start',icon('play')+(r.players.length>1?' Start game':' Start solo practice'),'btn gold'):`<p class="sub">Waiting for ${nameOf(r.host)} to start…</p>`}
+  ${isHost()?stylePicker(r.mode)+button('start',icon('play')+(r.players.length>1?' Start game':' Start solo practice'),'btn gold'):`<p class="sub">Waiting for ${nameOf(r.host)} to start…</p>`}
   ${button('how','How to play','link')}</section>`;
   qr();
+  if(isHost())$('#style').onchange=async e=>{
+    const picker=e.target;
+    const start=$('[data-act="start"]');
+    picker.disabled=start.disabled=true;
+    try{await send('style',picker.value)}
+    finally{
+      if(picker.isConnected){
+        picker.value=room.mode;
+        picker.disabled=start.disabled=false;
+      }
+    }
+  };
 }
 function board(){
   const list=players();
@@ -196,7 +214,7 @@ function finish(){
   const list=players(),top=list.filter(o=>o.score===list[0].score);
   const title=top.length>1?'It’s a tie!':list.length===1?'Practice complete!':'Party champion!';
   app.innerHTML=`<div class="rounds"><section class="panel podium">${icon('trophy')}<h2>${title}</h2><h1>${top.map(p=>avatars[p.icon]+' '+esc(p.name)).join(' & ')}</h1><p>${fmt(top[0].score)} points</p>
-    ${isHost()?button('again','Play again','btn gold'):'<p>Waiting for a rematch…</p>'}${button('home','Done','link')}</section>${board()}</div>`;
+    ${isHost()?stylePicker(room.mode,'Next game style')+button('again','Play again','btn gold'):'<p>Waiting for a rematch…</p>'}${button('home','Done','link')}</section>${board()}</div>`;
 }
 function prompt(q){
   if(q.type!=='spotlight')return esc(q.text);
@@ -262,6 +280,7 @@ document.addEventListener('click',async e=>{
       catch{popup('Copy this link','<input id="copytext" readonly value="'+esc(qrLink(code))+'">');$('#copytext').select()}
       break;
     case 'pick':if(now()>=room.start&&now()<room.until)send('answer',Number(b.dataset.value));break;
+    case 'again':send('again',$('#style').value);break;
     case 'category':send('choose',b.dataset.value);break;
     default:send(action);
   }
