@@ -5,8 +5,7 @@ const glyph={
  R:'M1 0H41Q78 0 78 33Q78 55 61 61L83 98H44L32 68V98H1ZM32 24V45Q47 46 47 34Q47 23 32 24Z',
  T:'M-3 0H77V29H54V98H20V29H-3Z',
  Y:'M-5 0H31L41 35L51 0H86L57 64V98H24V64Z',
- F:'M2 0H74V27H35V40H65V66H35V98H2Z',
- L:'M1 0H35V69H71V98H1Z',
+ M:'M1 98V0H37L52 42L67 0H103V98H73V48L60 84H44L31 48V98Z',
  O:'M43 -2Q85 -2 85 49Q85 100 43 100Q1 100 1 49Q1 -2 43 -2ZM43 24Q34 24 34 49Q34 74 43 74Q52 74 52 49Q52 24 43 24Z'
 };
 function word(s,x,y,offsets,color){
@@ -26,7 +25,7 @@ function face(blink){
   <path d="M-17 11 Q0 18 18 9 Q15 33 1 33 Q-12 33 -17 11Z"/><path fill="#ff7169" d="M-7 26Q1 20 10 25 Q2 34 -7 26"/>
   <ellipse cx="-34" cy="8" rx="8" ry="4.5" fill="#fb8052"/><ellipse cx="34" cy="8" rx="8" ry="4.5" fill="#fb8052"/></g>`;
 }
-export const logo=`<svg role="img" aria-label="Party Floor" class="logo" viewBox="0 0 800 286" fill="none" stroke-linecap="round" stroke-linejoin="round">
+export const logo=`<svg role="img" aria-label="Party Room" class="logo" viewBox="0 0 800 286" fill="none" stroke-linecap="round" stroke-linejoin="round">
   <g stroke="${ink}" stroke-width="6">
   <g class="pal left"><g transform="translate(101 165) rotate(-18)">
     <path d="M-18 44Q-40 99 -63 65M17 47Q29 90 38 85" stroke-width="10"/>
@@ -50,7 +49,7 @@ export const logo=`<svg role="img" aria-label="Party Floor" class="logo" viewBox
   </g></g></g>
   <g transform="rotate(-4 400 143)">
     ${word('PARTY',193,29,[[0,6,-6],[81,-1,-3],[170,-4,0],[254,-1,2],[336,6,6]],'#fffdf3')}
-    ${word('FLOOR',188,139,[[0,2,-4],[81,1,-3],[157,1,0],[248,3,3],[342,7,6]],'#ffdb3e')}
+    ${word('ROOM',210,139,[[0,4,-5],[87,0,-2],[179,1,2],[271,6,5]],'#ffdb3e')}
   </g>
   <g transform="translate(141 54) rotate(-12)">${sparkle}</g>
   <g transform="translate(651 235) scale(.84)">${sparkle}</g>

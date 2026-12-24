@@ -199,12 +199,12 @@ function accept(r){
   tick();
 }
 function shareBlock(){
-  return `<div class="share"><canvas id="qr" aria-label="Scan to join the room"></canvas><div><span class="eyebrow">Room code</span><div class="bigcode">${pretty(code)}</div><small>40thfloor.com → Party Floor</small>${button('copy',icon('copy')+' Copy invite link','chip')}</div></div>`;
+  return `<div class="share"><canvas id="qr" aria-label="Scan to join the room"></canvas><div><span class="eyebrow">Room code</span><div class="bigcode">${pretty(code)}</div><small>40thfloor.com → Party Room</small>${button('copy',icon('copy')+' Copy invite link','chip')}</div></div>`;
 }
 function qr(){drawQR($('#modal[open] #qr')||$('#qr'),qrLink(code))}
 function lobby(){
   const r=room;
-  app.innerHTML=`<section class="panel room"><h1>Party Floor</h1><p class="sub">${isHost()?'':modes[r.mode]+' · '}${r.rounds} rounds</p>
+  app.innerHTML=`<section class="panel room"><h1>Party Room</h1><p class="sub">${isHost()?'':modes[r.mode]+' · '}${r.rounds} rounds</p>
   ${shareBlock()}
   <h3>${icon('people')} Players (${r.players.length})</h3>
   <div class="roster">${r.players.map(p=>`<div><span>${avatars[p.icon]}</span>${esc(p.name)} ${p.id===r.host?icon('crown'):''}${p.id===r.me?'<small>(you)</small>':''}</div>`).join('')}</div>
