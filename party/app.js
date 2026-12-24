@@ -2,6 +2,12 @@ import {logo,icon,avatars} from './art.js';
 import {updateSeason} from './season.js';
 import {showHalftime, tickHalftime, stopHalftime, previewHalftime} from './halftime.js';
 import {drawQR} from './qr.js';
+import {startAnalytics} from './usage.js';
+
+// Changing a room code doesn't navigate to a new page. Keep these private
+// address-bar updates separate from the tag's history-based page tracking.
+const setAddress=history.replaceState.bind(history);
+let track=()=>{};
 
 const $=s=>document.querySelector(s);
 const app=$('#app'), controls=$('#controls'), modal=$('#modal');
@@ -54,13 +60,13 @@ function how(){
 function home(display=false,prior=''){
   stopHalftime();
   generation++; clearTimeout(timer); room=null; key=null; tv=display; identity=''; offset=null; loss=0;
-  history.replaceState(null,'','/party/');
+  setAddress(null,'','/party/');
   document.body.className='home';
   controls.innerHTML=button('how',icon('help')+' How to play','chip');
   const prev=read('last');
   app.innerHTML=`<div class="welcome">${logo}
     <p class="tag">Fast trivia & group challenges <span>·</span> 2–24 players</p>
-    <form class="panel join" id="enter">
+    <form action="/party/" class="panel join" id="enter">
     <label for="code">${display?'Room code for TV display':'Enter room code'}</label>
     <div class="joinline"><input id="code" autocomplete="off" inputmode="numeric" enterkeyhint="go" required pattern="[0-9]{6}" maxlength="6" placeholder="000000" value="${esc(prior)}" aria-label="Six-digit room code"><button class="btn pink" type="submit">${display?'Watch':'Join'} ${icon('arrow')}</button></div>
     <div class="or"><span>or</span></div>
@@ -77,7 +83,7 @@ function setup(host){
   key=null; tv=false; document.body.className='setup';
   controls.innerHTML=button('how',icon('help')+' How to play','chip');
   const pick=Number(read('avatar')??Math.floor(Math.random()*8));
-  app.innerHTML=`<form class="panel setupbox" id="setup">
+  app.innerHTML=`<form action="/party/" class="panel setupbox" id="setup">
   ${button('home',icon('close'),'x','aria-label="Back"')}
   <h1>${host?'Host a game':'Join room '+pretty(code)}</h1>
   <label for="name">Your name</label><input id="name" name="name" maxlength="18" placeholder="Nickname" value="${esc(read('name'))}" required autocomplete="off">
@@ -107,6 +113,8 @@ async function call(body){
   const end=Date.now();
   const sample=data.now-(end+start)/2;
   if(offset===null||end-start<1000) offset=offset===null?sample:offset*.8+sample*.2;
+  // Milestones are emitted once by the server, after a successful room write.
+  for(const name of data.events||[])track(name,data);
   return data;
 }
 async function busy(fn){
@@ -121,6 +129,7 @@ async function connect(c,display){
   await busy(async()=>{
     try{
       const r=await call({code,key,action:key?'sync':'watch'});
+      if(tv)track('party_tv_open');
       if(key||tv) begin(r); else setup(false);
     }catch(e){
       if(e.status===401&&!tv){save(code,'');setup(false);return}
@@ -131,7 +140,7 @@ async function connect(c,display){
 }
 function begin(r){
   generation++;identity=''; room=null;
-  history.replaceState(null,'','/party/?'+(tv?'tv':'room')+'='+code);
+  setAddress(null,'','/party/?'+(tv?'tv':'room')+'='+code);
   accept(r); schedule();
 }
 function schedule(){
@@ -259,7 +268,7 @@ function answering(q){
   const msg=tv?hints[q.type]:!r.eligible?'You’ll join in the next round':locked?'Answer locked in':hints[q.type];
   return `<p class="sub ${locked?'good':''}">${locked?icon('check'):''} ${msg}</p>`+
   (q.options?`<div class="answers ${q.type}">${q.options.map((opt,i)=>button('pick','<span>'+(q.type==='vote'?avatars[r.players[i].icon]:String.fromCharCode(65+i))+'</span> '+esc(opt),'answer c'+i%4+(locked?(r.mine===i?' picked':' faded'):''),'data-value="'+i+'" disabled '+(can?'data-enable="1"':''))).join('')}</div>`
-  :can?`<form id="number"><input type="text" id="guess" aria-label="Whole number guess" inputmode="numeric" maxlength="9" required pattern="[0-9]{1,9}" placeholder="Your guess"><button class="btn gold" data-enable="1" disabled>Lock in</button></form>`:locked?'<h2>'+fmt(r.mine)+'</h2>':'')+
+  :can?`<form action="/party/" id="number"><input type="text" id="guess" aria-label="Whole number guess" inputmode="numeric" maxlength="9" required pattern="[0-9]{1,9}" placeholder="Your guess"><button class="btn gold" data-enable="1" disabled>Lock in</button></form>`:locked?'<h2>'+fmt(r.mine)+'</h2>':'')+
   `<p id="count">${r.count} / ${r.total} locked in</p>`;
 }
 function reveal(q){
@@ -328,5 +337,7 @@ if(!initial && query.get('preview')==='halftime'){
   previewHalftime(app,controls);
 }else{
   home();
+  track=startAnalytics();
+  if(!query.has('tv'))track('party_open');
   if(initial)connect(initial,query.has('tv'));
 }

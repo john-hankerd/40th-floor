@@ -253,6 +253,7 @@ export function change(r,b,now){
       const v=b.value;
       check(Number.isSafeInteger(v)&&v>=0&&(r.q.type==='closest'?v<=999999999:v<r.q.options.length),'Choose a valid answer.');
       r.answers[me.id]={v,at:now};
+      me.played=true;
       if(Object.keys(r.answers).length===r.eligible.length) reveal(r,now);
       break;
     }
@@ -273,7 +274,7 @@ export function change(r,b,now){
       check(host&&r.phase==='end','The host can start a rematch after the final.');
       if(b.value!==undefined && b.value!==null) setMode(r,b.value);
       Object.assign(r,{turn:r.turn+1,round:0,phase:'lobby',q:null,answers:{},result:null,thisMatch:{},next:null,captain:null,choices:[],eligible:null,start:null});
-      for(const p of r.players) p.score=0;
+      for(const p of r.players){p.score=0;p.played=false;}
       break;
     default: throw new GameError('Unknown action.');
   }
