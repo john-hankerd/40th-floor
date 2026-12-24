@@ -41,6 +41,9 @@ function how(){
   popup('How to play',`<div class="rules">
   <p><b>Get everyone in.</b> One person hosts. Others scan the QR code, tap the invitation or enter the six digits. Everyone plays on their own screen, including the host.</p>
   <p><b>Beat the clock.</b> Pick one answer in 15 seconds. Get 500 points for being right, plus up to 500 for speed. The fastest correct player picks the next trivia category.</p>
+  <p><b>Keep playing.</b> Harder questions pop up at random. The host’s browser remembers which trivia you’ve seen across games until you’ve played the whole deck.</p>
+  <p><b>Speed challenges.</b> Find the odd picture, unscramble a word or remember six pictures and pick the one from a numbered spot. Correct picks earn 500 to 1,000 points.</p>
+  <p><b>Read the room.</b> Make your choice between two options. Side with the majority for 500 points. Both sides score in a tie.</p>
   <p><b>Most likely to.</b> Pick a player. Everyone who backed a top vote-getter gets 500 points. Ties count.</p>
   <p><b>Closest wins.</b> Enter a whole number. The closest three guesses earn 1,000, 600 and 300 points. Ties share the higher score.</p>
   <p><b>In the spotlight.</b> Predict one player’s secret choice. Correct guesses earn 750. The featured player also earns 750 if anyone guesses right.</p>
@@ -89,7 +92,7 @@ function setup(host){
     const name=data.name.trim(), avatar=Number(data.avatar);
     if(!name) return notice('Enter your name first.');
     await busy(async()=>{
-      const r=await call({action:host?'create':'join',code,name,icon:avatar,rounds:Number(data.rounds),mode:data.mode});
+      const r=await call({action:host?'create':'join',code,name,icon:avatar,rounds:Number(data.rounds),mode:data.mode,history:host?read('deck'):undefined});
       save('name',name); save('avatar',avatar);
       key=r.key; code=r.code; save(code,key); save('last',code);
       begin(r);
@@ -167,6 +170,7 @@ async function send(action,value){
 function accept(r){
   if(room&&r.version<=room.version)return;
   const old=room;
+  if(r.history && r.history!==old?.history)save('deck',r.history);
   if(!old||r.turn!==old.turn) draftGuess='';
   else if($('#guess'))draftGuess=$('#guess').value;
   room=r;
@@ -233,13 +237,25 @@ function finish(){
   app.innerHTML=`<div class="rounds"><section class="panel podium">${icon('trophy')}<h2>${title}</h2><h1>${top.map(p=>avatars[p.icon]+' '+esc(p.name)).join(' & ')}</h1><p>${fmt(top[0].score)} points</p>
     ${isHost()?stylePicker(room.mode,'Next game style')+button('again','Play again','btn gold'):'<p>Waiting for a rematch…</p>'}${button('home','Done','link')}</section>${board()}</div>`;
 }
+function pictures(sequence){
+  return `<div class="pictures">${sequence.map((icon,i)=>`<div><small>${i+1}</small>${esc(icon)}</div>`).join('')}</div>`;
+}
+function pollResults(q,counts){
+  if(!counts || !room.count)return '';
+  return `<div class="poll-results">${q.options.map((opt,i)=>{
+    if(!counts[i]&&q.type==='vote')return '';
+    return `<div style="--share:${100*counts[i]/room.count}%"><span>${esc(opt)}</span><b>${counts[i]}</b></div>`;
+  }).join('')}</div>`;
+}
 function prompt(q){
+  if(q.type==='scramble')return esc(q.text)+'<span class="jumble">'+esc(q.jumble)+'</span>';
   if(q.type!=='spotlight')return esc(q.text);
   return (q.star===room.me?'Your secret pick':'Guess what '+nameOf(q.star)+' will pick')+'<br><span class="quote">'+esc(q.text)+'</span>';
 }
 function answering(q){
   const r=room,locked=r.mine!==undefined,can=r.eligible&&!tv&&!locked;
-  const hints={trivia:q.double?'Double points · up to 2,000':'Faster correct answers earn more points',vote:'Match the top vote for 500 points',closest:'Closest guess earns 1,000 points',spotlight:'A match earns 750 points'};
+  if(r.phase==='study')return '<p class="sub">You’ll be asked about one numbered spot.</p>'+pictures(q.sequence);
+  const hints={either:'Pick the popular choice for 500 points',hunt:'Pick the different picture · up to 1,000 points',memory:'Pick from memory · up to 1,000 points',scramble:'Pick the matching word · up to 1,000 points',trivia:q.double?'Double points · up to 2,000':'Faster correct answers earn more points',vote:'Match the top vote for 500 points',closest:'Closest guess earns 1,000 points',spotlight:'A match earns 750 points'};
   const msg=tv?hints[q.type]:!r.eligible?'You’ll join in the next round':locked?'Answer locked in':hints[q.type];
   return `<p class="sub ${locked?'good':''}">${locked?icon('check'):''} ${msg}</p>`+
   (q.options?`<div class="answers ${q.type}">${q.options.map((opt,i)=>button('pick','<span>'+(q.type==='vote'?avatars[r.players[i].icon]:String.fromCharCode(65+i))+'</span> '+esc(opt),'answer c'+i%4+(locked?(r.mine===i?' picked':' faded'):''),'data-value="'+i+'" disabled '+(can?'data-enable="1"':''))).join('')}</div>`
@@ -256,6 +272,7 @@ function reveal(q){
   }
   const answer=q.type==='closest'?fmt(z.answer):esc(z.answer);
   return `<div class="reveal"><h2>${answer}</h2><p>${esc(z.detail)}</p>
+    ${pollResults(q,z.counts)}${q.sequence?pictures(q.sequence):''}
     ${tv||!r.eligible?'':'<b class="gain">+'+fmt(points)+' points</b>'}</div>${category}`;
 }
 function live(){
@@ -263,7 +280,7 @@ function live(){
   app.innerHTML=`<div class="rounds"><section class="panel question">
   <div class="hud"><span>${q.double?'Final · 2×':'Round '+r.round+' / '+r.rounds}</span><strong id="clock"></strong><span>${me?fmt(me.score)+' pts':'TV display'}</span></div>
   <div class="track"><div id="bar"></div></div>
-  <div class="eyebrow">${esc(q.category)}</div>
+  <div class="eyebrow">${esc(q.category)}${q.hard?'<span class="difficulty">Hard</span>':''}</div>
   ${r.paused?`<div class="break-screen" role="status"><h1>Game paused</h1><p class="sub">${isHost()?'Everyone’s timer is stopped.':nameOf(r.host)+' will resume the game.'}</p>${isHost()?button('resume',icon('play')+' Resume game','btn gold'):''}</div>`:
   `<div id="ready" hidden>Get ready!</div><div id="open"><h1>${prompt(q)}</h1>${show?reveal(q):answering(q)}</div>`}
   </section>${show||tv?board():''}</div>`;
@@ -278,7 +295,7 @@ function tick(){
   $('#clock').textContent=Math.ceil(left/1000)+'s';
   $('#bar').style.width=(pre?100:100*left/(r.until-r.start))+'%';
   if(r.paused)return;
-  $('#ready').hidden=!pre; $('#open').hidden=pre;
+  $('#ready').hidden=!pre; $('#open').hidden=pre||(r.phase==='study'&&left<=0);
   for(const b of document.querySelectorAll('[data-enable]'))b.disabled=pre||left<=0;
 }
 setInterval(tick,100);

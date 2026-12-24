@@ -1,3 +1,4 @@
+import {addWeekend} from './weekend.mjs';
 // The first option is the key. Only shuffled choices travel to the players.
 const packs = {
 "Christmas": `What do you traditionally hang by the fireplace on Christmas Eve?|Stockings|Mittens|Wreaths|Candy bowls
@@ -137,3 +138,165 @@ export const spotlight = [
  ['Which breakfast would you choose?', 'Pancakes','Bacon and eggs','Cold pizza','A smoothie'],
  ['Which would you enter?', 'A talent show','A pie contest','A marathon','A trivia tournament']
 ];
+
+export const difficult=new Set();
+addWeekend(trivia,difficult);
+
+vote.push(...`accidentally wrap the scissors inside a gift?
+get interviewed on the news in their pajamas?
+convince a stranger they’re old friends?
+come back from camping with more stuff than they took?
+turn a board game into a family feud?
+win a race on a shopping cart?
+build a snowman taller than the house?
+make a new friend in a checkout line?
+eat dessert before anyone sits down?
+start a group chat and immediately mute it?
+bring a karaoke machine to a quiet dinner?
+get stopped at the airport with a suitcase full of snacks?
+tell the same story twice in one evening?
+become the mayor of a tiny island?
+use a leaf blower to clear snow off a car?
+get a standing ovation for a terrible joke?
+find a way to grill dinner in a blizzard?
+take a nap during a fireworks show?
+organize a vacation entirely around food?
+show up for a hike in flip-flops?
+make the dog its own holiday dinner?
+bring matching shirts for everyone on a road trip?
+win a dance contest without getting out of a chair?
+guess a gift by shaking it once?
+run into someone they know on the moon?
+turn leftovers into a gourmet meal?
+invent a new rule halfway through a game?
+survive longest without a phone?
+take a wrong turn and end up in Canada?
+turn a quick goodbye into an extra hour?
+be first in line for a midnight pancake breakfast?
+secretly train for next year’s trivia night?`.split('\n'));
+
+const lines=text=>text.split('\n').map(row=>row.split('|'));
+closest.push(...lines(`What do the numbers on an eight-sided die add up to, using 1 through 8?|36
+How many laps around the Indianapolis Motor Speedway make up the full Indy 500?|200
+How many letters are in the English alphabet if you count both upper and lowercase forms separately?|52
+How many years passed between US independence in 1776 and the first Moon landing?|193
+How many seconds does a 12-minute quarter last?|720
+How many legs do twelve spiders have altogether?|96
+How many stars were on the US flag in 1915?|48
+How many black keys are on a standard 88-key piano?|36
+What is the sum of the numbers from 1 to 50?|1275
+How many feet are in a standard US football field including both end zones?|360
+How many years are in a millennium?|1000
+How many tablespoons make one US cup?|16
+How many ounces of weight are in 15 pounds?|240
+How many notes are in two octaves of a chromatic scale, counting both endpoints?|25
+How many spaces are on a classic Monopoly board?|40
+How many tiles are in a double-six domino set?|28
+How many dots are on all the tiles in a double-six domino set?|168
+How many holes are played in four full rounds of golf on a standard course?|72
+How many players start a soccer match on the field across both teams at full strength?|22
+What year was the first Toy Story movie released?|1995
+How many miles per hour does the DeLorean need for time travel in Back to the Future?|88
+How many total wheels do six tricycles and five bicycles have?|28
+How many square inches are in one square foot?|144
+How many seconds are there in one hour and one minute?|3660
+How many seats are in the US Senate when full?|100
+How many countries share a land border with the contiguous United States?|2
+How many feet are in a 5-yard penalty?|15
+How many cards are in a standard tarot deck?|78
+How many minutes are in February in a leap year?|41760
+How many total squares make up all six faces of a 3×3 Rubik’s Cube?|54
+How many points is the letter Q worth in English Scrabble?|10
+How many months are there in 18 years?|216`).map(([text,n])=>[text,Number(n)]));
+
+spotlight.push(...lines(`What’s the best part of Christmas morning?|Stockings|Coffee|Kids opening gifts|Sleeping in
+You have to perform tonight. What’s your act?|Magic|Comedy|Singing|A dance routine
+Which seat at the movies is yours?|Front row|Dead center|Back row|Aisle
+Pick your dream backyard.|Pool|Firepit|Flower garden|Outdoor kitchen
+Which treat would you hide for yourself?|Brownies|Caramel popcorn|Fudge|Sugar cookies
+What would you bring to a deserted island?|A knife|A fishing pole|A hammock|A satellite phone
+Which holiday job would you claim?|Lights|Cooking|Gift wrapping|Quality control
+Which animal would you be for a day?|Eagle|House cat|Dolphin|Bear
+Which Olympic event would you try?|Curling|Diving|Bobsled|Archery
+Who would you be on a reality show?|The strategist|The peacemaker|The comic relief|First one out
+How would you spend a surprise $100?|Dinner out|Something practical|A gift for someone|Save it
+What belongs on a perfect pizza?|Pepperoni|Pineapple|Mushrooms|Just cheese
+Choose a cabin weekend activity.|Fishing|Hiking|Reading|Cards
+What’s your ideal New Year’s Eve?|Big party|Dinner for two|Family games|Bed by ten
+Which era would you visit for a day?|Ancient Egypt|Wild West|The 1950s|The distant future
+Pick a movie for a snow day.|Comedy|Mystery|Action|Romance
+Which would you rather learn?|Guitar|A new language|Woodworking|Baking
+How would you travel across the country?|Train|RV|Convertible|Airplane
+Choose a fair food.|Corn dog|Elephant ear|Cotton candy|French fries
+What would you name a boat?|No Plans|The Getaway|Whatever Floats|Just One More
+Choose a game for a family tournament.|Bocce|Cornhole|Euchre|Charades
+Which sound would you wake up to?|Ocean waves|Birds|Rain|Coffee brewing
+What would you buy at a garage sale?|Tools|Old records|Furniture|Nothing
+Pick a winter superpower.|Never feel cold|Dry socks forever|Instant hot cocoa|Snow melts on command
+Where would you build a secret room?|Behind a bookcase|Under the stairs|In the attic|Below the garage
+Which skill would save you on a game show?|Fast hands|Good memory|Lucky guesses|Knowing people
+Pick a new family tradition.|Pajama breakfast|Cookie contest|Midnight sledding|Ugly sweater parade
+Which snack disappears first around you?|Chips|Popcorn|Pretzels|Chocolate
+What do you do on a long flight?|Sleep|Watch movies|Read|Chat
+Pick a holiday decoration.|Twinkle lights|Big red bows|Inflatable snowman|Homemade ornaments
+Which table would you join at a potluck?|Appetizers|Main dishes|Desserts|The kids’ table
+What’s your first move on a snow day?|Go back to bed|Check the roads|Start a fire|Head outside
+What would you want named after you?|A sandwich|A street|A holiday|A star
+Choose your parade role.|Grand marshal|Float builder|Band member|Candy catcher
+Pick a souvenir.|Magnet|T-shirt|Local snack|Photograph
+What makes a road trip great?|The playlist|The scenery|The company|The snacks
+Your team needs a mascot. Pick one.|Raccoon|Moose|Penguin|Squirrel
+What gets you out on the dance floor?|A line dance|Disco|Country|Nothing`));
+
+export const either=lines(`Give up chocolate|Give up cheese
+A white Christmas|A sunny beach Christmas
+Never wrap another gift|Never wash another dish
+Talk to animals|Speak every human language
+Always be 10 minutes early|Always be exactly on time
+Sing every answer|Dance every entrance
+A tree that decorates itself|A driveway that shovels itself
+Live in a treehouse|Live on a houseboat
+Find $50 in a coat|Get a surprise day off
+Only sweet snacks|Only salty snacks
+Camp under the stars|Stay in a fancy hotel
+Be able to rewind time|Be able to pause time
+Wear a cape every day|Wear a crown every day
+Build a snow fort|Build a sandcastle
+Host the party|Be the first guest
+Take a trip to space|Explore the deep ocean
+Always have cold feet|Always have messy hair
+Free pizza for life|Free tacos for life
+Ride a giant duck|Drive a tiny train
+Win a cooking contest|Win a talent show
+Drive through a blizzard|Wait it out at a diner
+Breakfast for dinner|Dinner for breakfast
+Give up your car for a week|Give up your phone for a week
+Be famous for one day|Go invisible for one day
+Get stuck in a library|Get stuck in a toy store
+Always whisper|Always shout
+Holiday lights all year|Holiday music all year
+Have a personal chef|Have a personal driver
+Visit your past|Visit your future
+Never wait in line|Never sit in traffic
+Have a pet dragon|Have a pet unicorn
+Only watch comedies|Only watch mysteries
+Tell the opening joke|Give the closing toast
+Win with your best friend|Beat your best friend
+Read minds for an hour|Fly for an hour
+Start the snowball fight|Start the food fight
+Watch the sunrise|Watch the sunset
+Dance in the rain|Sled in the dark
+Be the funniest in the room|Be the best storyteller
+Have no homework ever|Have no chores ever
+Spend a week in the mountains|Spend a week by a lake
+Eat only crunchy foods|Eat only soft foods
+Lose every sock|Lose every lid
+Play cards until dawn|Get up for an early hike
+Be in a parade|Watch from a balcony
+Trade jobs with a friend|Trade houses with a friend
+Only take selfies|Only take group photos
+Open one big present|Open ten tiny presents`).map(([a,b])=>['Which would you rather choose?',a,b]);
+
+export const scramble=`SLEIGH COOKIE GINGER WINTER CANDLE MITTEN FROSTY RIBBON FAMILY HOLLY JOLLY PARTY GIFTS BELLS ANGEL LIGHT SKATE COCOA STARS CANDY ELVES SANTA SCARF GLOVE FUDGE LAUGH MUSIC DANCE TOAST CHEER SNOWY PIANO CABIN MOVIE MAGIC TIGER BACON MAPLE BEACH LEMON HORSE TRAIN GRAPE ROBOT PIZZA APPLE WATER BREAD STORM CLOCK CAMPER TURKEY DINNER WREATH CAROLS ICICLE SKIING SNOWMAN GARLAND PRESENT POPCORN CHIMNEY HOLIDAY BALLOON SPARKLE SNOWING ORNAMENT MIDNIGHT REINDEER STOCKING TOGETHER SNOWBALL BASEBALL FOOTBALL SANDWICH MICHIGAN BIRTHDAY CARNIVAL MOUNTAIN SQUIRREL CUPCAKE PANCAKE WAFFLE FLOWER SPRING SUMMER AUTUMN PICKLE ROCKET PLANET MONKEY CAMERA POTATO SUNDAY`.split(' ');
+export const hunt='🐪🐫 🍊🍋 🐯🦁 🐕🐈 🐶🐱 🍎🍏 🐮🐷 🐸🐢 🌝🌞 📕📗 🎅🎄 🍩🍪 🐭🐹 🍉🍓 🐟🐠 🚓🚕 🌻🌼 🍰🧁 🥕🌽 🐵🐻 🏀🏐 🚌🚎 🍄🌷 🔔🎁 🐝🐞 🦊🐺 🍇🍒 🎈🎀 🍑🍅 🧀🍕 🌲🌳 🐙🦑 🥁🎸 ⛵🚤 🏆🏅 🚂🚜 🐔🐧 🐴🦄 👑🎩 🍦🍧 🥑🥝 🚀🚁 💙💜 🐳🐬 🦋🐛 ⏰⌚ 🌎🌍 🍌🍍'.split(' ').map(pair=>Array.from(pair));
+export const icons=Array.from('🍎🍕🍪🍋🍇🐸🐱🐶🐵🐧🎄🎁🎈🎩🎸🚀🚗🚲🎯🏀🏆🌈🌙🌻⭐🔔⏰🐝👑🐢');

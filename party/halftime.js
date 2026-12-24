@@ -1,4 +1,4 @@
-import {spots, filmFrame} from './commercials.js';
+import {spots, filmFrame, preloadSpot} from './commercials.js';
 
 const music=new Audio();
 music.preload='none';
@@ -36,6 +36,7 @@ export function stopHalftime(){
   screen=null;
 }
 export function showHalftime(app,id,hold,host){
+  preloadSpot(id);
   ad=spots[id]||spots.popcorn;
   paused=!!hold;
   frame=-1;
@@ -57,9 +58,9 @@ function draw(i,ms){
     frame=i;
     tube.innerHTML=filmFrame(ad,i);
     // Fit wider fallback fonts on phones without our preferred typefaces.
-    for(const line of tube.querySelectorAll('text[x="320"]')){
-      if(line.getComputedTextLength()>568){
-        line.setAttribute('textLength','568');
+    for(const line of tube.querySelectorAll('text[data-max]')){
+      if(line.getComputedTextLength()>Number(line.dataset.max)){
+        line.setAttribute('textLength',line.dataset.max);
         line.setAttribute('lengthAdjust','spacingAndGlyphs');
       }
     }

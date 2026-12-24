@@ -147,3 +147,19 @@ fieldset input:checked+span{border-color:var(--ink);background:var(--gold);box-s
   .playing #controls{margin:auto}
   .playing #controls .chip{padding-inline:8px}
 }
+
+.difficulty{margin-left:10px;padding:4px 9px;border:2px solid var(--ink);border-radius:8px;background:var(--gold);color:var(--ink);font-size:13px;letter-spacing:1px;display:inline-block;transform:rotate(-4deg)}
+.answers.hunt,.answers.memory{gap:10px;grid-template-columns:repeat(4,minmax(0,1fr));max-width:510px;margin-inline:auto}
+.answers.memory{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hunt .answer,.memory .answer,.pictures div{position:relative;justify-content:center;min-height:clamp(56px,10svh,108px);padding:8px 0 3px;font-size:clamp(28px,7vw,54px);background:var(--paper);line-height:1.15}
+.hunt .answer span,.memory .answer span,.pictures small{position:absolute;top:3px;left:5px;font-size:12px;font-weight:900;width:auto;height:auto;background:transparent;border:none}
+.hunt .answer.picked,.memory .answer.picked{background:var(--gold)}
+.pictures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px auto;max-width:470px}
+.pictures div{display:grid;align-items:center;border:var(--edge);border-radius:15px;box-shadow:0 4px var(--ink);font-size:clamp(34px,9vw,60px);min-height:88px;background:#f7f3ff;color:var(--ink)}
+.pictures small{font-size:15px}
+.jumble{display:block;color:var(--ink);background:var(--gold);border:var(--edge);box-shadow:0 4px var(--ink);border-radius:12px;font-size:clamp(22px,6vw,44px);width:fit-content;padding:9px 10px 9px 15px;letter-spacing:.18em;margin:18px auto 0}
+.scramble .answer{letter-spacing:.06em}
+.poll-results{max-width:440px;margin:15px auto;display:grid;gap:7px}
+.poll-results div{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px;color:var(--ink);border:2px solid var(--ink);border-radius:9px;padding:7px 12px;background:linear-gradient(90deg,#7ae8d6 var(--share),var(--paper) var(--share))}
+.poll-results span{overflow-wrap:anywhere}
+@media(max-width:480px){.answers.hunt{gap:7px}.hunt .answer span{font-size:10px;left:3px;top:2px}.hunt .answer{border-radius:11px;min-height:clamp(53px,8.2svh,74px)}}

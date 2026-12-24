@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {spots,filmFrame} from '../party/commercials.js';
 import {memoryStore} from './local.mjs';
 import {play} from '../netlify/functions/party/service.mjs';
-import {trivia} from '../netlify/functions/party/questions.mjs';
+import {trivia,difficult,spotlight,vote,closest,either,hunt,scramble} from '../netlify/functions/party/questions.mjs';
 import {ttl} from '../netlify/functions/party/game.mjs';
 
 const t=100000;
@@ -79,18 +79,41 @@ for(const mode of ['holiday','trivia','mix'])test(mode+' · full thirty-round ga
   const seen=new Set();
   for(let i=1;i<=30;i++){
     assert.equal(r.round,i);
+    let sequence;
+    if(r.phase==='study'){
+      sequence=r.question.sequence;
+      assert.equal(r.until-r.start,6000);
+      assert.equal(new Set(sequence).size,6);
+      assert.equal(r.question.options,undefined);
+      await assert.rejects(req(host,'answer',r.turn,0,r.start+500),/closed/);
+      const frozen=await req(host,'pause',r.turn,null,r.start+500);
+      r=await req(host,'resume',frozen.turn,null,frozen.now+7000);
+      assert.deepEqual(r.question.sequence,sequence);
+      r=await req(host,'sync',r.turn,null,r.until);
+      assert.equal(r.question.sequence,undefined);
+    }
     const q=r.question;
-    assert.ok(!seen.has(q.text)); seen.add(q.text);
+    assert.equal(q.correct,undefined);
+    if(['trivia','vote','spotlight','closest'].includes(q.type)){
+      assert.ok(!seen.has(q.text)); seen.add(q.text);
+    }
     assert.equal(q.double,i===30);
     let a=1,b=1;
     if(q.type==='trivia') a=b=keyOf(q);
     if(q.type==='closest'){a=1;b=2}
-    if(q.type==='vote'){a=0;b=1}
+    if(q.type==='vote'||q.type==='either'){a=0;b=1}
+    if(q.type==='hunt')a=b=q.options.findIndex(o=>q.options.filter(v=>v===o).length===1);
+    if(q.type==='scramble'){
+      const sorted=s=>[...s].sort().join('');
+      a=b=q.options.findIndex(o=>sorted(o)===sorted(q.jumble));
+      assert.notEqual(q.jumble,q.options[a]);
+    }
+    if(q.type==='memory')a=b=q.options.indexOf(sequence[Number(q.text.match(/\d/)[0])-1]);
     const s=await req(host,'answer',r.turn,a,r.start+1500);
     assert.equal(s.phase,'ask');assert.equal(s.result,null);
     r=await req(guest,'answer',r.turn,b,r.start+3000);
     assert.equal(r.phase,'show');
-    assert.equal(r.result.gains[host.me],{trivia:i===30?1900:950,closest:600,vote:500,spotlight:750}[q.type]);
+    assert.equal(r.result.gains[host.me],{trivia:i===30?1900:950,closest:600,vote:500,spotlight:750,either:500,memory:950,hunt:950,scramble:950}[q.type]);
     if(r.captain)await req(host,'choose',r.turn,r.choices[0],r.start+1000);
     r=await req(host,'sync',r.turn,null,r.until+1);
     if(i===15){
@@ -201,4 +224,81 @@ test('each commercial has four distinct scenes and a contact card',()=>{
     }
     assert.match(scenes.at(-1),/\.com|\d{3}-\d{3}-\d{4}/);
   }
+});
+
+test('all trivia cards have a single key and four distinct, populated choices',()=>{
+  const rows=Object.values(trivia).flat();
+  assert.ok(rows.length>=750 && difficult.size>=200);
+  assert.equal(new Set(rows.map(row=>row[0])).size,rows.length);
+  for(const row of rows){
+    assert.equal(row.length,5,row.join('|'));
+    assert.equal(new Set(row).size,5,row.join('|'));
+    assert.ok(row.every(v=>v.trim()===v&&v.length>0));
+  }
+  for(const [bank,length] of [[spotlight,5],[closest,2],[either,3],[hunt,2]]){
+    assert.ok(bank.length>=48);
+    for(const row of bank)assert.equal(new Set(row).size,length,JSON.stringify(row));
+  }
+  for(const bank of [vote,scramble])assert.equal(new Set(bank).size,bank.length);
+  for(const word of scramble)assert.ok(scramble.filter(w=>w.length===word.length).length>=4);
+});
+
+test('the whole trivia deck survives rematches and new rooms before recycling',async()=>{
+  const store=memoryStore();
+  const seen=new Set(),total=Object.values(trivia).flat().length;
+  let now=t,r,host,hard=0;
+  for(let game=0;game<Math.ceil(total/30)+1;game++){
+    const request=async action=>play(store,{code:host.code,key:host.key,action,turn:r.turn},now);
+    if(game%3===0){
+      const body={action:'create',name:'Weekend',mode:'trivia',rounds:30,history:r?.history};
+      assert.ok(JSON.stringify(body).length<1200);
+      host=r=await play(store,body,now);
+    }else r=await request('again');
+    r=await request('start');
+    const match=new Set();
+    while(r.phase!=='end'){
+      if(r.phase==='ask'){
+        const {text,hard:marked}=r.question;
+        assert.equal(marked,difficult.has(text));
+        assert.ok(!match.has(text));
+        match.add(text);
+        if(seen.size<total){
+          assert.ok(!seen.has(text),text);
+          seen.add(text);
+          if(marked)hard++;
+        }
+      }
+      now=r.until;
+      r=await request('sync');
+    }
+  }
+  assert.equal(seen.size,total);
+  assert.equal(hard,difficult.size);
+});
+
+test('all seven challenges rotate across short games and new rooms, only the host gets the deck',async()=>{
+  let now=t,r;
+  const store=memoryStore(),played=[],questions=new Set();
+  for(let game=0;game<15;game++){
+    const host=r=await play(store,{action:'create',history:r?.history,mode:game%2?'mix':'holiday',name:'Host',rounds:5},now);
+    const guest=await play(store,{code:r.code,action:'join',name:'Guest'},now);
+    assert.equal(guest.history,undefined);
+    const request=action=>play(store,{code:host.code,key:host.key,action,turn:r.turn},now);
+    r=await request('start');
+    while(r.phase!=='end'){
+      if(r.phase==='ask'){
+        const q=r.question;
+        if(q.type==='trivia'){
+          assert.ok(!questions.has(q.text));questions.add(q.text);
+        }else{
+          assert.notEqual(played.at(-1),q.type);
+          played.push(q.type);
+          if(played.length%7===0)assert.equal(new Set(played.slice(-7)).size,7);
+        }
+      }
+      now=r.until;
+      r=await request('sync');
+    }
+  }
+  assert.equal(played.length,30);
 });

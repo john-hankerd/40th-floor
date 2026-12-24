@@ -24,7 +24,7 @@
 .bezel{width:85%;padding:1.5cqw;background:linear-gradient(150deg,#ffdda0,#ba8554 56%,#ffe1a8);border:.55cqw solid #472726;border-radius:10%/13%;box-shadow:0 .45cqw #602d20}
 .tube{position:relative;aspect-ratio:640/500;border-radius:9%/12%;overflow:hidden;background:#211e30;outline:.85cqw solid #2c2225}
 .tube svg{display:block;width:100%;height:100%}
-.tube:after{position:absolute;inset:0;pointer-events:none;content:'';border-radius:inherit;box-shadow:inset 0 0 2cqw #32154373; background:linear-gradient(120deg,#fff2,transparent 32%),repeating-linear-gradient(transparent,transparent 3px,#2900000a 4px)}
+.tube:after{position:absolute;inset:0;pointer-events:none;content:'';border-radius:inherit;box-shadow:inset 0 0 2cqw #32154373; background:linear-gradient(120deg,#fff1,transparent 30%)}
 .dials{flex:1;display:flex;flex-direction:column;align-items:center;gap:2.2cqw;background:#ffcf88;border:.55cqw solid #512a1c;border-radius:1.9cqw;padding:1.5cqw 1cqw}
 .dials b{border-radius:.8cqw;background:#422724;color:#ffe17f;padding:.3cqw 1.55cqw;font:900 4cqw/1.2 Georgia,serif;box-shadow:0 .25cqw #ffdf9a}
 .dials i{position:relative;width:8cqw;aspect-ratio:1;border:.6cqw solid #341e21;border-radius:50%;box-shadow:0 .6cqw #7b4326;background:radial-gradient(circle,#694334 52%,transparent 54%),repeating-conic-gradient(#281825 0deg 9deg,#99684b 9deg 16deg)}
@@ -60,23 +60,14 @@
  .spot-list button{font-size:12px;padding:4px}
  .halftime{padding-bottom:0}
 }
-.tube g[class^=film-]{transform-box:fill-box;transform-origin:center}
-.film-bounce{animation:film-arrive .58s cubic-bezier(.2,.76,.26,1.3) both}
-.film-caption{animation:film-lift .38s ease-out both}
-.film-rays{animation:film-spin 25s linear infinite}
-.film-float{animation:film-sway 3s ease-in-out infinite alternate}
-.film-twinkle{animation:film-spark 1.8s ease-in-out infinite alternate}
-.film-pop{animation:film-kernel 2.6s ease-in infinite}
-.film-drive{animation:film-van 5s ease both}
-.film-cloud{animation:film-drift 5s linear both}
-.film-build{animation:film-lift .6s ease-out both}
-.film-light{animation:film-glow .45s ease-out both}
-@keyframes film-arrive{from{transform:scale(.01) rotate(-18deg)}}
-@keyframes film-lift{from{transform:translateY(65px);opacity:.1}}
-@keyframes film-spin{to{transform:rotate(360deg)}}
-@keyframes film-sway{from{transform:translateY(-5px) rotate(-2deg)}to{transform:translateY(6px) rotate(3deg)}}
-@keyframes film-spark{from{transform:scale(.3);opacity:.45}to{transform:scale(1.2)}}
-@keyframes film-kernel{0%{transform:translate(-20px,245px) rotate(-60deg)}41%{transform:translate(20px,-88px) rotate(133deg)}100%{transform:translate(45px,285px) rotate(390deg)}}
-@keyframes film-van{0%{transform:translateX(-480px)}30%{transform:translateX(-20px)}70%{transform:translateX(26px)}100%{transform:translateX(520px)}}
-@keyframes film-drift{from{transform:translateX(-50px)}to{transform:translateX(84px)}}
-@keyframes film-glow{from{opacity:.1}}
+
+.tube text{font-family:Arial,Helvetica,sans-serif;font-weight:500}
+.tube .ad-strong{font-weight:900;letter-spacing:-2px}
+.tube .ad-wide{font-weight:700;letter-spacing:3px}
+.tube .ad-semibold{font-weight:700;letter-spacing:-.65px}
+.tube .ad-serif,.tube .ad-italic{font-family:Georgia,"Times New Roman",serif;letter-spacing:-1.5px}
+.tube .ad-italic{font-style:italic}
+.tube .spot-copy{animation:spot-up .54s cubic-bezier(.2,.75,.27,1) both}
+.tube .spot-photo{transform-origin:center;animation:spot-zoom 5s ease-out both}
+@keyframes spot-up{from{transform:translateY(26px);opacity:0}}
+@keyframes spot-zoom{from{transform:scale(1.075)}to{transform:scale(1)}}
