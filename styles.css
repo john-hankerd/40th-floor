@@ -644,6 +644,64 @@ footer {
 .form-status.success { color: var(--green); }
 .form-status.error { color: #e5695f; }
 
+/* Homepage directory */
+.home .hero { padding: clamp(32px, 4vw, 56px) 0; }
+.home .hero h1 { max-width: 900px; margin-bottom: 12px; text-wrap: balance; }
+.home .hero-sub { margin-bottom: 0; text-wrap: balance; }
+.home .apps { padding: 36px 0 44px; }
+.home section[id], .home footer { scroll-margin-top: 68px; }
+.home .apps h2 { text-align: left; margin-bottom: 20px; }
+.home .app-card { padding: 22px; }
+.home .app-cta { padding-inline: 10px; }
+.home .app-meta { gap: 6px; flex-wrap: wrap; }
+.home .app-status { white-space: nowrap; }
+
+.home .app-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  color: var(--text-dim);
+  font-size: 14px;
+  margin-bottom: 14px;
+  text-underline-offset: 3px;
+}
+.home .app-links a:hover { color: var(--gold); }
+
+/* Align prices and buttons when cards have different numbers of links. */
+@media (min-width: 561px) {
+  @supports (grid-template-rows: subgrid) {
+    .home #tools .app-card {
+      display: grid;
+      grid-row: span 7;
+      grid-template-rows: subgrid;
+      row-gap: 0;
+      min-width: 0;
+    }
+    .home #tools .app-meta { grid-row: 4; }
+    .home #tools .app-note { grid-row: 5; }
+    .home #tools .app-links { grid-row: 6; }
+    .home #tools .app-actions { grid-row: 7; }
+  }
+}
+
+@media (min-width: 1024px) {
+  .home .wrap { max-width: 1220px; }
+  .home .app-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+}
+@media (min-width: 861px) and (max-width: 1023px) {
+  .home .app-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .home .main-nav { display: flex; gap: 16px; }
+  .home .main-nav a { font-size: 14px; }
+  .home .main-nav a[href="#contact"], .home .main-nav a[href="#about"] { display: none; }
+  .home .header-inner { padding-inline: 16px; }
+  .home .hero h1 { font-size: 30px; }
+  .home .hero-sub { font-size: 16px; }
+  .home .apps { padding: 24px 0 32px; }
+  .home .apps h2 { font-size: 26px; }
+}
+
 /* Responsive */
 @media (max-width: 860px) {
   .app-grid { grid-template-columns: repeat(2, 1fr); }
