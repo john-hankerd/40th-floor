@@ -1,0 +1,272 @@
+import {logo,icon,scatter,avatars} from './art.js';
+import {drawQR} from './qr.js';
+
+const $=s=>document.querySelector(s);
+const app=$('#app'), controls=$('#controls'), modal=$('#modal');
+$('#sprinkles').innerHTML=scatter();
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>(n||0).toLocaleString('en-US');
+const pretty=c=>c.slice(0,3)+' '+c.slice(3);
+const modes={mix:'Party mix',holiday:'Holiday mix',trivia:'Trivia only'};
+const read=k=>{try{return localStorage.getItem('pf.'+k)}catch{return null}};
+const save=(k,v)=>{try{localStorage.setItem('pf.'+k,v)}catch{}};
+const qrLink=c=>location.origin+'/party/?room='+c;
+const nameOf=id=>esc(room.players.find(p=>p.id===id)?.name);
+const button=(act,label,cls='plain',attr='')=>`<button type="button" class="${cls}" data-act="${act}" ${attr}>${label}</button>`;
+let room,key,code,tv=false,offset=null,identity='',generation=0,timer,noticeTimer,submitting=false,loss=0;
+const players=()=>room.players.slice().sort((a,b)=>b.score-a.score);
+const isHost=()=>room?.me && room.host===room.me;
+const now=()=>Date.now()+(offset||0);
+function notice(msg,ms=3900){
+  $('#notice').textContent=msg;
+  clearTimeout(noticeTimer);
+  if(msg) noticeTimer=setTimeout(()=>notice(''),ms);
+}
+function popup(title,content){
+  modal.innerHTML=button('close',icon('close'),'x','aria-label="Close"')+'<h2>'+title+'</h2>'+content;
+  if(!modal.open)modal.showModal();
+}
+function how(){
+  popup('How to play',`<div class="rules">
+  <p><b>Get everyone in.</b> One person hosts. Others scan the QR code, tap the invitation or enter the six digits. Everyone plays on their own screen, including the host.</p>
+  <p><b>Beat the clock.</b> Pick one answer in 15 seconds. Get 500 points for being right, plus up to 500 for speed. The fastest correct player picks the next trivia category.</p>
+  <p><b>Most likely to.</b> Pick a player. Everyone who backed a top vote-getter gets 500 points. Ties count.</p>
+  <p><b>Closest wins.</b> Enter a whole number. The closest three guesses earn 1,000, 600 and 300 points. Ties share the higher score.</p>
+  <p><b>In the spotlight.</b> Predict one player’s secret choice. Correct guesses earn 750. The featured player also earns 750 if anyone guesses right.</p>
+  <p><b>Finish strong.</b> The last trivia question is worth double. Highest total wins. Late arrivals start next round. Reopen the invitation in the same browser to reconnect.</p></div>
+  ${button('close','Got it','btn gold')}`);
+}
+function home(display=false,prior=''){
+  generation++; clearTimeout(timer); room=null; key=null; tv=display; identity=''; offset=null; loss=0;
+  history.replaceState(null,'','/party/');
+  document.body.className='home';
+  controls.innerHTML=button('how',icon('help')+' How to play','chip');
+  const prev=read('last');
+  app.innerHTML=`<div class="welcome">${logo}
+    <p class="tag">Fast trivia & group challenges <span>·</span> 2–24 players</p>
+    <form class="panel join" id="enter">
+    <label for="code">${display?'Room code for TV display':'Enter room code'}</label>
+    <div class="joinline"><input id="code" autocomplete="off" inputmode="numeric" enterkeyhint="go" required pattern="[0-9]{6}" maxlength="6" placeholder="000000" value="${esc(prior)}" aria-label="Six-digit room code"><button class="btn pink" type="submit">${display?'Watch':'Join'} ${icon('arrow')}</button></div>
+    <div class="or"><span>or</span></div>
+    ${display?button('home','Back to game','btn gold'):button('host',icon('crown')+' Host a game','btn gold')}
+    </form>
+    ${!display&&/^\d{6}$/.test(prev)&&read(prev)?button('rejoin','Rejoin room '+pretty(prev),'rejoin'):''}
+    ${!display?button('tv',icon('tv')+' Open TV display','link'):''}
+  </div>`;
+  $('#code').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)};
+  $('#enter').onsubmit=e=>{e.preventDefault(); connect($('#code').value,display)};
+}
+function setup(host){
+  key=null; tv=false; document.body.className='setup';
+  controls.innerHTML=button('how',icon('help')+' How to play','chip');
+  const pick=Number(read('avatar')??Math.floor(Math.random()*8));
+  app.innerHTML=`<form class="panel setupbox" id="setup">
+  ${button('home',icon('close'),'x','aria-label="Back"')}
+  <h1>${host?'Host a game':'Join room '+pretty(code)}</h1>
+  <label for="name">Your name</label><input id="name" name="name" maxlength="18" placeholder="Nickname" value="${esc(read('name'))}" required autocomplete="off">
+  <fieldset><legend>Pick a face</legend><div class="faces">${avatars.map((a,i)=>`<label><input type="radio" name="avatar" value="${i}" ${pick===i?'checked':''}><span>${a}</span></label>`).join('')}</div></fieldset>
+  ${host?`<fieldset><legend>How many rounds?</legend><div class="opts">${[5,10,20,30].map(n=>`<label><input type="radio" name="rounds" value="${n}" ${n===10?'checked':''}><span>${n}</span></label>`).join('')}</div></fieldset>
+  <label for="mode">Game style</label><select id="mode" name="mode"><option value="mix">Party mix · trivia & challenges</option><option value="holiday">Holiday mix · Christmas & New Year’s</option><option value="trivia">Trivia only · all categories</option></select>`:''}
+  <button class="btn gold">${host?'Create room':'Join game'} ${icon('arrow')}</button>
+  </form>`;
+  $('#setup').onsubmit=async e=>{
+    e.preventDefault();
+    const form=e.target, data=Object.fromEntries(new FormData(form));
+    const name=data.name.trim(), avatar=Number(data.avatar);
+    if(!name) return notice('Enter your name first.');
+    await busy(async()=>{
+      const r=await call({action:host?'create':'join',code,name,icon:avatar,rounds:Number(data.rounds),mode:data.mode});
+      save('name',name); save('avatar',avatar);
+      key=r.key; code=r.code; save(code,key); save('last',code);
+      begin(r);
+    });
+  };
+}
+async function call(body){
+  const start=Date.now();
+  const res=await fetch('/.netlify/functions/party',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(10000)});
+  const data=await res.json();
+  if(!res.ok) throw Object.assign(new Error(data.error||'Could not reach the room.'),{status:res.status});
+  const end=Date.now();
+  const sample=data.now-(end+start)/2;
+  if(offset===null||end-start<1000) offset=offset===null?sample:offset*.8+sample*.2;
+  return data;
+}
+async function busy(fn){
+  if(submitting)return;
+  submitting=true;document.body.classList.add('busy');
+  try{await fn()}catch(e){notice(e.status?e.message:'Connection interrupted. Please try again.')}
+  finally{submitting=false;document.body.classList.remove('busy')}
+}
+async function connect(c,display){
+  code=c; tv=display; key=tv?null:read(c);
+  if(!/^\d{6}$/.test(c))return home();
+  await busy(async()=>{
+    try{
+      const r=await call({code,key,action:key?'sync':'watch'});
+      if(key||tv) begin(r); else setup(false);
+    }catch(e){
+      if(e.status===401&&!tv){save(code,'');setup(false);return}
+      if(read('last')===code&&e.status===404)save('last','');
+      home(display,c);throw e;
+    }
+  });
+}
+function begin(r){
+  generation++;identity=''; room=null;
+  history.replaceState(null,'','/party/?'+(tv?'tv':'room')+'='+code);
+  accept(r); schedule();
+}
+function schedule(){
+  clearTimeout(timer);if(!room||document.hidden)return;
+  const left=room.until-now();
+  let delay=room.phase==='end'?6500:room.phase==='lobby'||room.paused?1750:room.phase==='ask'?2000:1350;
+  if(room.until&&!room.paused)delay=Math.min(delay,Math.max(220,left+65));
+  if(loss)delay=Math.min(9000,1000*loss);
+  timer=setTimeout(sync,delay);
+}
+async function sync(){
+  const g=generation;
+  if(!room||document.hidden)return;
+  try{
+    const r=await call({action:tv?'watch':'sync',code,key});
+    if(g!==generation)return;
+    if(loss)notice('Connected again',1600);
+    loss=0;accept(r);
+  }catch(e){
+    if(g!==generation)return;
+    if([401,404].includes(e.status)){save('last','');home();notice(e.message);return}
+    loss++; notice('Reconnecting…',10000);
+  }
+  if(g===generation)schedule();
+}
+document.addEventListener('visibilitychange',()=>{clearTimeout(timer);if(!document.hidden)sync()});
+window.addEventListener('online',sync);
+async function send(action,value){
+  if(!room||tv)return;
+  const g=generation;
+  await busy(async()=>{
+    const data=await call({action,value,code,key,turn:room.turn});
+    if(g===generation){accept(data);schedule()}
+  });
+}
+function accept(r){
+  if(room&&r.version<=room.version)return;
+  const old=room;
+  room=r;
+  // Updating the answer count must not interrupt typing, focus, or the phone keyboard.
+  const id=[r.turn,r.paused,r.phase,r.next,r.mine,r.players.length].join('/');
+  if(identity===id || (r.phase==='ask'&&old?.turn===r.turn&&old.paused===r.paused&&old.mine===r.mine)){
+    if($('#count'))$('#count').textContent=r.count+' / '+r.total+' locked in';
+    return;
+  }
+  identity=id;
+  if(old?.turn!==r.turn) window.scrollTo(0,0);
+  document.body.className='playing '+r.phase+(tv?' tv':'');
+  controls.innerHTML=button('invite',icon('people')+' '+pretty(code),'chip','aria-label="Invite players, room '+code+'"')+
+    (isHost()&&r.until?button(r.paused?'resume':'pause',icon(r.paused?'play':'pause'),'chip','aria-label="'+(r.paused?'Resume':'Pause')+'"'):'')+
+    button('leave',icon('exit'),'chip','aria-label="Leave room"');
+  if(r.phase==='lobby')lobby();
+  else if(r.phase==='end')finish();
+  else live();
+  tick();
+}
+function shareBlock(){
+  return `<div class="share"><canvas id="qr" aria-label="Scan to join the room"></canvas><div><span class="eyebrow">Room code</span><div class="bigcode">${pretty(code)}</div><small>40thfloor.com → Party Floor</small>${button('copy',icon('copy')+' Copy invite link','chip')}</div></div>`;
+}
+function qr(){drawQR($('#modal[open] #qr')||$('#qr'),qrLink(code))}
+function lobby(){
+  const r=room;
+  app.innerHTML=`<section class="panel room"><h1>Party Floor</h1><p class="sub">${modes[r.mode]} · ${r.rounds} rounds</p>
+  ${shareBlock()}
+  <h3>${icon('people')} Players (${r.players.length})</h3>
+  <div class="roster">${r.players.map(p=>`<div><span>${avatars[p.icon]}</span>${esc(p.name)} ${p.id===r.host?icon('crown'):''}${p.id===r.me?'<small>(you)</small>':''}</div>`).join('')}</div>
+  ${isHost()?button('start',icon('play')+(r.players.length>1?' Start game':' Start solo practice'),'btn gold'):`<p class="sub">Waiting for ${nameOf(r.host)} to start…</p>`}
+  ${button('how','How to play','link')}</section>`;
+  qr();
+}
+function board(){
+  const list=players();
+  return `<section class="panel board"><h3>${icon('trophy')} Leaderboard</h3>${list.map((p,i)=>{
+    const rank=list.findIndex(o=>o.score===p.score)+1, gain=room.result?.gains[p.id];
+    return `<div class="row ${p.id===room.me?'myrow':''}"><span class="rank">${rank}</span><span>${avatars[p.icon]}</span><b>${esc(p.name)}</b>${gain?'<small>+'+fmt(gain)+'</small>':''}<strong>${fmt(p.score)}</strong></div>`;
+  }).join('')}</section>`;
+}
+function finish(){
+  const list=players(),top=list.filter(o=>o.score===list[0].score);
+  const title=top.length>1?'It’s a tie!':list.length===1?'Practice complete!':'Party champion!';
+  app.innerHTML=`<div class="rounds"><section class="panel podium">${icon('trophy')}<h2>${title}</h2><h1>${top.map(p=>avatars[p.icon]+' '+esc(p.name)).join(' & ')}</h1><p>${fmt(top[0].score)} points</p>
+    ${isHost()?button('again','Play again','btn gold'):'<p>Waiting for a rematch…</p>'}${button('home','Done','link')}</section>${board()}</div>`;
+}
+function prompt(q){
+  if(q.type!=='spotlight')return esc(q.text);
+  return (q.star===room.me?'Your secret pick':'Guess what '+nameOf(q.star)+' will pick')+'<br><span class="quote">'+esc(q.text)+'</span>';
+}
+function answering(q){
+  const r=room,locked=r.mine!==undefined,can=r.eligible&&!tv&&!locked;
+  const hints={trivia:q.double?'Double points · up to 2,000':'Faster correct answers earn more points',vote:'Match the top vote for 500 points',closest:'Closest guess earns 1,000 points',spotlight:'A match earns 750 points'};
+  const msg=tv?hints[q.type]:!r.eligible?'You’ll join in the next round':locked?'Answer locked in':hints[q.type];
+  return `<p class="sub ${locked?'good':''}">${locked?icon('check'):''} ${msg}</p>`+
+  (q.options?`<div class="answers ${q.type}">${q.options.map((opt,i)=>button('pick','<span>'+(q.type==='vote'?avatars[r.players[i].icon]:String.fromCharCode(65+i))+'</span> '+esc(opt),'answer c'+i%4+(locked?(r.mine===i?' picked':' faded'):''),'data-value="'+i+'" disabled '+(can?'data-enable="1"':''))).join('')}</div>`
+  :can?`<form id="number"><input type="text" id="guess" aria-label="Whole number guess" inputmode="numeric" maxlength="9" required pattern="[0-9]{1,9}" placeholder="Your guess"><button class="btn gold" data-enable="1" disabled>Lock in</button></form>`:locked?'<h2>'+fmt(r.mine)+'</h2>':'')+
+  `<p id="count">${r.count} / ${r.total} locked in</p>`;
+}
+function reveal(q){
+  const r=room, z=r.result,points=z.gains[r.me]||0;
+  let category='';
+  if(r.choices.length){
+    category=r.next?`<p class="category">Next trivia · <b>${esc(r.next)}</b></p>`:r.me===r.captain?
+      `<p class="category">You were fastest! Pick the next category</p><div class="picks">${r.choices.map(o=>button('category',esc(o),'chip','data-value="'+esc(o)+'"')).join('')}</div>`:
+      `<p class="category">${nameOf(r.captain)} picks the next category…</p>`;
+  }
+  const answer=q.type==='closest'?fmt(z.answer):esc(z.answer);
+  return `<div class="reveal"><h2>${answer}</h2><p>${esc(z.detail)}</p>
+    ${tv||!r.eligible?'':'<b class="gain">+'+fmt(points)+' points</b>'}</div>${category}`;
+}
+function live(){
+  const r=room,q=r.question,show=r.phase==='show', me=r.players.find(p=>p.id===r.me);
+  app.innerHTML=`<div class="rounds"><section class="panel question">
+  <div class="hud"><span>${q.double?'Final · 2×':'Round '+r.round+' / '+r.rounds}</span><strong id="clock"></strong><span>${me?fmt(me.score)+' pts':'TV display'}</span></div>
+  <div class="track"><div id="bar"></div></div>
+  <div class="eyebrow">${esc(q.category)}</div>
+  ${r.paused?`<h1>Game paused</h1>${isHost()?button('resume',icon('play')+' Resume game','btn gold'):'<p>Waiting for the host…</p>'}`:
+  `<div id="ready" hidden>Get ready!</div><div id="open"><h1>${prompt(q)}</h1>${show?reveal(q):answering(q)}</div>`}
+  </section>${show||tv?board():''}</div>`;
+  if($('#number'))$('#number').onsubmit=e=>{e.preventDefault();if(now()>=room.start&&now()<room.until)send('answer',Number($('#guess').value))};
+}
+function tick(){
+  const r=room;
+  if(!r?.until||!$('#clock'))return;
+  const t=r.paused||now(),pre=t<r.start,left=Math.max(0,(pre?r.start:r.until)-t);
+  $('#clock').textContent=r.paused?'Ⅱ':Math.ceil(left/1000)+'s';
+  $('#bar').style.width=(pre?100:100*left/(r.until-r.start))+'%';
+  if(r.paused)return;
+  $('#ready').hidden=!pre; $('#open').hidden=pre;
+  for(const b of document.querySelectorAll('[data-enable]'))b.disabled=pre||left<=0;
+}
+setInterval(tick,100);
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.disabled||submitting)return;
+  const action=b.dataset.act;
+  switch(action){
+    case 'home':modal.close();home();break;
+    case 'leave':popup('Leave the room?',`<p>You can return on this browser with room code ${pretty(code)}. The game keeps going.</p>${button('home','Leave room','btn pink')}${button('close','Stay','link')}`);break;
+    case 'how':how();break;
+    case 'close':modal.close();break;
+    case 'tv':home(true);break;
+    case 'host':setup(true);break;
+    case 'rejoin':connect(read('last'),false);break;
+    case 'invite':popup('Invite players',shareBlock());qr();break;
+    case 'copy':
+      try{await navigator.clipboard.writeText(qrLink(code)); b.textContent='Link copied!';setTimeout(()=>b.innerHTML=icon('copy')+' Copy invite link',2200)}
+      catch{popup('Copy this link','<input id="copytext" readonly value="'+esc(qrLink(code))+'">');$('#copytext').select()}
+      break;
+    case 'pick':if(now()>=room.start&&now()<room.until)send('answer',Number(b.dataset.value));break;
+    case 'category':send('choose',b.dataset.value);break;
+    default:send(action);
+  }
+});
+const query=new URLSearchParams(location.search);
+const initial=query.get('room')||query.get('tv');
+home();
+if(initial)connect(initial,query.has('tv'));
