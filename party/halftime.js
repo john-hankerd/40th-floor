@@ -4,7 +4,21 @@ const music=new Audio();
 music.preload='none';
 music.src=new URL('./halftime.wav',import.meta.url).href;
 music.volume=.58;
-let previewMode=false, soundOn=false, screen, frame=-1, elapsed, ad, paused, lastCheck;
+let previewMode=false, soundOn=true, blocked=false, screen, frame=-1, elapsed, ad, paused, lastCheck;
+// Some phones need a gesture on this same audio element before the timed break.
+// Prepare it silently when a player enters the game or selects a preview.
+function prepareSound(e){
+  if(!soundOn||!e.isTrusted)return;
+  if(e.type==='click'&&!e.target.closest('[data-act="host"],[data-act="rejoin"],[data-act="start"],[data-act="pick"],[data-spot]'))return;
+  document.removeEventListener('click',prepareSound,true);
+  document.removeEventListener('submit',prepareSound,true);
+  music.muted=true;
+  music.play().catch(()=>{});
+  music.pause();
+  music.muted=false;
+}
+document.addEventListener('click',prepareSound,true);
+document.addEventListener('submit',prepareSound,true);
 const title=`<h1 class="sign"><span>Halftime</span> Message</h1>`;
 const caseParts=`<div class="antenna"><i></i><i></i></div>
 <div class="walnut">
@@ -14,20 +28,21 @@ const caseParts=`<div class="antenna"><i></i><i></i></div>
 function labelSound(){
   const b=screen?.querySelector('.volume');
   if(!b)return;
-  b.setAttribute('aria-pressed',String(soundOn));
-  b.textContent=soundOn?'♪ Sound on':'♪ Sound off';
+  b.setAttribute('aria-pressed',String(soundOn&&!blocked));
+  b.textContent=blocked?'Tap for sound':soundOn?'♪ Sound on':'♪ Sound off';
 }
 function cue(){
-  if(!soundOn||paused||elapsed>=20000||!screen||document.hidden){
+  if(!soundOn||blocked||paused||elapsed>=20000||!screen||document.hidden){
     music.pause();
     return;
   }
   const position=Math.max(0,elapsed)/1000;
   if(Math.abs(music.currentTime-position)>.35)music.currentTime=position;
   if(elapsed<0)return;
+  const current=screen;
   if(music.paused)music.play().catch(err=>{
-    if(err.name==='AbortError'||!screen)return;
-    soundOn=false;labelSound();
+    if(err.name==='AbortError'||screen!==current||!soundOn)return;
+    blocked=true;labelSound();
   });
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)music.pause();else lastCheck=null});
@@ -37,6 +52,8 @@ export function stopHalftime(){
 }
 export function showHalftime(app,id,hold,host){
   preloadSpot(id);
+  blocked=false;
+  if(soundOn)music.preload='auto';
   ad=spots[id]||spots.popcorn;
   paused=!!hold;
   frame=-1;
@@ -48,7 +65,12 @@ export function showHalftime(app,id,hold,host){
     ${paused?`<div class="hold" role="status">Game paused${host?'<button class="btn gold" data-act="resume">Resume game</button>':'<small>Waiting for the host</small>'}</div>`:''}
   </section>`;
   screen=app.querySelector('.broadcast');
-  screen.querySelector('.volume').onclick=()=>{soundOn=!soundOn;labelSound();cue()};
+  screen.querySelector('.volume').onclick=()=>{
+    soundOn=blocked||!soundOn;
+    blocked=false;
+    labelSound();
+    cue();
+  };
   labelSound();
   if(paused||!soundOn)music.pause();
 }
