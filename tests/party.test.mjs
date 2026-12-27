@@ -204,7 +204,8 @@ for(const length of [5,10,20,30])test('one synchronized halftime per game of '+l
         assert.equal((await req(guest,'sync',r.turn,null,resumed.until-1)).phase,'halftime');
         r=await req(guest,'sync',r.turn,null,resumed.until);
         assert.deepEqual(r.players,scores);
-        assert.equal(r.start-r.now,2500);
+        assert.equal(r.readAt-r.now,2500);
+        assert.equal(r.start-r.readAt,5000);
         assert.equal(r.question.category,picked);
       }
     }

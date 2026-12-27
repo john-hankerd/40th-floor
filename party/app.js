@@ -46,7 +46,8 @@ function popup(title,content){
 function how(){
   popup('How to play',`<div class="rules">
   <p><b>Get everyone in.</b> One person hosts. Others scan the QR code, tap the invitation or enter the six digits. Everyone plays on their own screen, including the host.</p>
-  <p><b>Beat the clock.</b> Pick one answer in 15 seconds. Get 500 points for being right, plus up to 500 for speed. The fastest correct player picks the next trivia category.</p>
+  <p><b>Read together.</b> Everyone gets five seconds to read the question before the answers appear. Speed points start when the choices open.</p>
+  <p><b>Beat the clock.</b> Pick one trivia answer in 15 seconds. Get 500 points for being right, plus up to 500 for speed. The fastest correct player picks the next trivia category.</p>
   <p><b>Keep playing.</b> Harder questions pop up at random. The host’s browser remembers which trivia you’ve seen across games until you’ve played the whole deck.</p>
   <p><b>Speed challenges.</b> Find the odd picture, unscramble a word or remember six pictures and pick the one from a numbered spot. Correct picks earn 500 to 1,000 points.</p>
   <p><b>Read the room.</b> Make your choice between two options. Side with the majority for 500 points. Both sides score in a tie.</p>
@@ -111,8 +112,11 @@ async function call(body){
   const data=await res.json();
   if(!res.ok) throw Object.assign(new Error(data.error||'Could not reach the room.'),{status:res.status});
   const end=Date.now();
-  const sample=data.now-(end+start)/2;
-  if(offset===null||end-start<1000) offset=offset===null?sample:offset*.8+sample*.2;
+  // Exclude server work (including retries) when estimating the room clock.
+  const received=data.receivedAt??data.now;
+  const sample=((received-start)+(data.now-end))/2;
+  const transit=end-start-(data.now-received);
+  if(offset===null||transit<500)offset=offset===null||Math.abs(sample-offset)>500?sample:offset*.8+sample*.2;
   // Milestones are emitted once by the server, after a successful room write.
   for(const name of data.events||[])track(name,data);
   return data;
@@ -172,26 +176,35 @@ async function send(action,value){
   if(!room||tv)return;
   const g=generation;
   await busy(async()=>{
-    const data=await call({action,value,code,key,turn:room.turn});
-    if(g===generation){accept(data);schedule()}
+    const questionId=action==='answer'?room.question?.id:undefined;
+    const data=await call({action,value,code,key,turn:room.turn,questionId});
+    if(g!==generation)return;
+    accept(data);schedule();
+    if(questionId&&room.phase==='ask'&&room.question.id!==questionId&&room.mine===undefined){
+      notice('Question updated. Please answer again.');
+    }
   });
 }
 function accept(r){
-  if(room&&r.version<=room.version)return;
   const old=room;
+  if(old&&(r.version<old.version||r.turn<old.turn))return;
+  // A later sync may correct the question or its order within the same turn.
+  const card=q=>q?.id??JSON.stringify(q);
+  const sameCard=old&&r.turn===old.turn&&card(r.question)===card(old.question);
+  if(old&&r.version===old.version&&r.now<old.now)return;
   if(r.history && r.history!==old?.history)save('deck',r.history);
-  if(!old||r.turn!==old.turn) draftGuess='';
+  if(!sameCard)draftGuess='';
   else if($('#guess'))draftGuess=$('#guess').value;
   room=r;
   refreshTheme();
   // Updating the answer count must not interrupt typing, focus, or the phone keyboard.
-  const id=[r.turn,r.paused,r.phase,r.next,r.mine,r.players.length,r.mode].join('/');
-  if(identity===id || (r.phase==='ask'&&old?.turn===r.turn&&old.paused===r.paused&&old.mine===r.mine)){
+  const id=JSON.stringify([r.turn,r.paused,r.phase,r.next,r.mine,r.phase==='ask'?r.eligible:r.players.length,r.mode,r.spot]);
+  if(sameCard&&identity===id){
     if($('#count'))$('#count').textContent=r.count+' / '+r.total+' locked in';
     return;
   }
   identity=id;
-  if(old?.turn!==r.turn || r.paused!==old?.paused) window.scrollTo(0,0);
+  if(!sameCard||r.paused!==old?.paused)window.scrollTo(0,0);
   document.body.className='playing '+r.phase+(tv?' tv':'');
   controls.innerHTML=button('invite',icon('people')+' '+pretty(code),'chip','aria-label="Invite players, room '+code+'"')+
     (isHost()&&r.until?button(r.paused?'resume':'pause',icon(r.paused?'play':'pause')+(r.paused?' Resume':' Pause'),'chip break-control'):'')+
@@ -258,8 +271,7 @@ function pollResults(q,counts){
 }
 function prompt(q){
   if(q.type==='scramble')return esc(q.text)+'<span class="jumble">'+esc(q.jumble)+'</span>';
-  if(q.type!=='spotlight')return esc(q.text);
-  return (q.star===room.me?'Your secret pick':'Guess what '+nameOf(q.star)+' will pick')+'<br><span class="quote">'+esc(q.text)+'</span>';
+  return esc(q.text);
 }
 function answering(q){
   const r=room,locked=r.mine!==undefined,can=r.eligible&&!tv&&!locked;
@@ -268,7 +280,7 @@ function answering(q){
   const msg=tv?hints[q.type]:!r.eligible?'You’ll join in the next round':locked?'Answer locked in':hints[q.type];
   return `<p class="sub ${locked?'good':''}">${locked?icon('check'):''} ${msg}</p>`+
   (q.options?`<div class="answers ${q.type}">${q.options.map((opt,i)=>button('pick','<span>'+(q.type==='vote'?avatars[r.players[i].icon]:String.fromCharCode(65+i))+'</span> '+esc(opt),'answer c'+i%4+(locked?(r.mine===i?' picked':' faded'):''),'data-value="'+i+'" disabled '+(can?'data-enable="1"':''))).join('')}</div>`
-  :can?`<form action="/party/" id="number"><input type="text" id="guess" aria-label="Whole number guess" inputmode="numeric" maxlength="9" required pattern="[0-9]{1,9}" placeholder="Your guess"><button class="btn gold" data-enable="1" disabled>Lock in</button></form>`:locked?'<h2>'+fmt(r.mine)+'</h2>':'')+
+  :can?`<form action="/party/" id="number"><input type="text" id="guess" data-enable="1" disabled aria-label="Whole number guess" inputmode="numeric" maxlength="9" required pattern="[0-9]{1,9}" placeholder="Your guess"><button class="btn gold" data-enable="1" disabled>Lock in</button></form>`:locked?'<h2>'+fmt(r.mine)+'</h2>':'')+
   `<p id="count">${r.count} / ${r.total} locked in</p>`;
 }
 function reveal(q){
@@ -291,23 +303,41 @@ function live(){
   <div class="track"><div id="bar"></div></div>
   <div class="eyebrow">${esc(q.category)}${q.hard?'<span class="difficulty">Hard</span>':''}</div>
   ${r.paused?`<div class="break-screen" role="status"><h1>Game paused</h1><p class="sub">${isHost()?'Everyone’s timer is stopped.':nameOf(r.host)+' will resume the game.'}</p>${isHost()?button('resume',icon('play')+' Resume game','btn gold'):''}</div>`:
-  `<div id="ready" hidden>Get ready!</div><div id="open"><h1>${prompt(q)}</h1>${show?reveal(q):answering(q)}</div>`}
+  `<div id="ready" hidden>Get ready!</div><div id="open" hidden><h1>${prompt(q)}</h1>
+    ${q.type==='spotlight'&&!show?`<p class="role">${q.star===r.me?'Make your secret pick':'Guess what '+nameOf(q.star)+' will pick'}</p>`:''}
+    ${show?reveal(q):r.phase==='study'?answering(q):`
+      <p id="reading" hidden>${q.type==='closest'?'Enter your guess':'Choices appear'} in <strong id="seconds"></strong></p>
+      <div id="responses" hidden>${answering(q)}</div>`}
+  </div>`}
   </section>${show||tv?board():''}</div>`;
   if($('#guess'))$('#guess').value=draftGuess;
-  if($('#number'))$('#number').onsubmit=e=>{e.preventDefault();if(now()>=room.start&&now()<room.until)send('answer',Number($('#guess').value))};
+  if($('#number'))$('#number').onsubmit=e=>{e.preventDefault();if(!room.paused&&now()>=room.start&&now()<room.until)send('answer',Number($('#guess').value))};
 }
 function tick(){
   const r=room;
   if(r?.phase==='halftime')return tickHalftime((r.paused||now())-r.start);
   if(!r?.until||!$('#clock'))return;
-  const t=r.paused||now(),pre=t<r.start,left=Math.max(0,(pre?r.start:r.until)-t);
-  $('#clock').textContent=Math.ceil(left/1000)+'s';
-  $('#bar').style.width=(pre?100:100*left/(r.until-r.start))+'%';
+  const t=r.paused||now(),ask=r.phase==='ask';
+  const readAt=ask?(r.readAt??r.start):r.start;
+  const pre=t<readAt,reading=ask&&!pre&&t<r.start;
+  const left=Math.max(0,(pre?readAt:reading?r.start:r.until)-t);
+  const seconds=Math.ceil(left/1000)+'s';
+  const clock=$('#clock'),bar=$('#bar');
+  if(clock.textContent!==seconds)clock.textContent=seconds;
+  bar.style.width=(pre?100:100*left/(reading?r.start-readAt:r.until-r.start))+'%';
+  bar.classList.toggle('reading',reading);
   if(r.paused)return;
-  $('#ready').hidden=!pre; $('#open').hidden=pre||(r.phase==='study'&&left<=0);
-  for(const b of document.querySelectorAll('[data-enable]'))b.disabled=pre||left<=0;
+  $('#ready').hidden=!pre;
+  $('#open').hidden=pre||(r.phase==='study'&&left<=0);
+  if(!ask)return;
+  $('#reading').hidden=!reading;
+  if(reading&&$('#seconds').textContent!==seconds)$('#seconds').textContent=seconds;
+  // Reveal locally on the shared deadline, without waiting for another network request.
+  const waiting=pre||reading;
+  $('#responses').hidden=waiting;
+  for(const b of document.querySelectorAll('[data-enable]'))b.disabled=waiting||left<=0;
 }
-setInterval(tick,100);
+setInterval(tick,50);
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b||b.disabled||submitting)return;
   const action=b.dataset.act;
@@ -324,7 +354,7 @@ document.addEventListener('click',async e=>{
       try{await navigator.clipboard.writeText(qrLink(code)); b.textContent='Link copied!';setTimeout(()=>b.innerHTML=icon('copy')+' Copy invite link',2200)}
       catch{popup('Copy this link','<input id="copytext" readonly value="'+esc(qrLink(code))+'">');$('#copytext').select()}
       break;
-    case 'pick':if(now()>=room.start&&now()<room.until)send('answer',Number(b.dataset.value));break;
+    case 'pick':if(!room.paused&&now()>=room.start&&now()<room.until)send('answer',Number(b.dataset.value));break;
     case 'again':send('again',$('#style').value);break;
     case 'category':send('choose',b.dataset.value);break;
     default:send(action);

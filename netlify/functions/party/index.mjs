@@ -9,7 +9,9 @@ export default async function handler(request){
     const raw=await request.text();
     if(raw.length>1200) return reply({error:'Request too long.'},413);
     const data=JSON.parse(raw);
-    return reply(await play(getStore({name:'party-rooms-v1',consistency:'strong'}),data));
+    const receivedAt=Date.now();
+    const room=await play(getStore({name:'party-rooms-v1',consistency:'strong'}),data,receivedAt);
+    return reply({...room,receivedAt});
   }catch(e){
     if(e instanceof GameError) return reply({error:e.message},e.status);
     if(e instanceof SyntaxError) return reply({error:'Invalid request.'},400);

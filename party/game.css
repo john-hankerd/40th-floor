@@ -83,7 +83,10 @@ fieldset input:checked+span{border-color:var(--ink);background:var(--gold);box-s
 #bar{background:#8861e8;height:100%;border-radius:6px}
 .question .eyebrow{color:#6238b8;margin-bottom:12px}
 .question h1{font-size:clamp(24px,3.4vw,36px);line-height:1.17}
-.quote{font-size:.72em;line-height:1.1;display:inline-block;margin-top:12px}
+.question .role{font-size:1.05em;color:var(--accent);margin-top:12px;font-weight:850}
+#bar.reading{background:#14ad91}
+#reading{width:fit-content;margin:26px auto 8px;padding:9px 17px;border-radius:22px;background:#d6fae8;color:#075846;font-weight:850}
+#seconds{font-variant-numeric:tabular-nums;font-weight:950}
 #ready{font-weight:950;font-size:40px;margin:40px auto}
 .answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:22px 0 18px}
 .answer{text-align:left;display:flex;align-items:center;gap:10px;padding:14px 12px;min-height:86px;font-size:clamp(17px,2vw,21px);overflow-wrap:anywhere}

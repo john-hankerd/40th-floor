@@ -1,23 +1,40 @@
-import { randomInt, randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { trivia, difficult, vote, closest, spotlight, either, scramble, hunt, icons } from './questions.mjs';
 
 export class GameError extends Error {
   constructor(message,status=400){ super(message); this.status=status; }
 }
 function check(ok,msg,status){ if(!ok) throw new GameError(msg,status); }
-function shuffle(input){
-  const a=[...input];
-  for(let i=a.length-1;i>0;i--){const j=randomInt(i+1); [a[i],a[j]]=[a[j],a[i]]}
-  return a;
+// Each caller advancing the same turn must deal the exact same card, even
+// when several devices reach the deadline together. The seed stays on the server.
+function deckForTurn(r){
+  const seed=(r.deckSeed??r.host)+'/'+r.turn+'/';
+  let draw=0;
+  function int(limit){
+    const n=createHash('sha256').update(seed+draw++).digest().readUInt32BE();
+    return Math.floor(n/0x100000000*limit);
+  }
+  function shuffle(input){
+    const a=[...input];
+    for(let i=a.length-1;i>0;i--){const j=int(i+1); [a[i],a[j]]=[a[j],a[i]]}
+    return a;
+  }
+  return {int,shuffle};
+}
+const readingMs=5000;
+function ask(r,readAt,seconds){
+  r.phase='ask';
+  r.readAt=readAt;
+  r.start=readAt+readingMs;
+  r.until=r.start+seconds*1000;
 }
 const categories=Object.keys(trivia);
 const modes=['mix','holiday','trivia'];
 const spots=['popcorn','blooms','john','decks'];
 function halftime(r,now){
-  // The winning room write chooses for everyone, once per match.
   const options=spots.filter(id=>id!==r.lastSpot);
-  r.lastSpot=options[randomInt(options.length)];
   r.phase='halftime'; r.turn++;
+  r.lastSpot=options[deckForTurn(r).int(options.length)];
   r.start=now+2200; // Title card before the full 20-second spot.
   r.until=r.start+20000;
   r.q={type:'trivia',category:'Halftime',text:'Play resumes automatically.',options:[]};
@@ -61,7 +78,7 @@ export const ttl=6*3600000;
 export function makeRoom(code,body,now){
   const rounds=[5,10,20,30].includes(body.rounds)?body.rounds:10;
   const mode=modes.includes(body.mode)?body.mode:'mix';
-  const r={code,created:now,version:0,phase:'lobby',round:0,rounds,mode,players:[],used:{},answers:{},turn:0};
+  const r={code,created:now,deckSeed:randomUUID(),version:0,phase:'lobby',round:0,rounds,mode,players:[],used:{},answers:{},turn:0};
   restore(r,body.history);
   const me=add(r,body);
   r.host=me.id;
@@ -77,7 +94,7 @@ function add(r,b){
   r.players.push(p);
   return p;
 }
-function kind(r,n){
+function kind(r,n,{shuffle}){
   if(r.mode==='trivia'||n===r.rounds||r.players.length<2)return 'trivia';
   const slot=r.rounds===5?n%2===0:[3,5,7,9].includes(n%10);
   if(!slot)return 'trivia';
@@ -94,34 +111,35 @@ function available(r){
   for(const k of categories)r.used[k]=[...(r.thisMatch?.[k]||[])];
   return categories.filter(k=>r.used[k].length<trivia[k].length);
 }
-function draw(r,k){
+function draw(r,k,{int}){
   const used=r.used[k]??=[];
   if(used.length===pool[k].length)used.length=0;
   let left=pool[k].flatMap((_,i)=>used.includes(i)?[]:[i]);
   if(trivia[k]){
     // Vary the spacing and fall back to the remaining difficulty near deck end.
-    r.hardIn??=randomInt(1,4);
+    r.hardIn??=1+int(3);
     const target=left.filter(i=>difficult.has(pool[k][i][0])===(r.hardIn<=0));
     if(target.length)left=target;
   }
-  const i=left[randomInt(left.length)];
+  const i=left[int(left.length)];
   used.push(i);
   if(trivia[k]){
     ((r.thisMatch??={})[k]??=[]).push(i);
-    r.hardIn=difficult.has(pool[k][i][0])?randomInt(2,4):r.hardIn-1;
+    r.hardIn=difficult.has(pool[k][i][0])?2+int(2):r.hardIn-1;
   }
   return pool[k][i];
 }
-function speedChallenge(r,q){
+function speedChallenge(r,q,deck){
+  const {int,shuffle}=deck;
   let key;
   if(q.type==='memory'){
-    const sequence=shuffle(icons).slice(0,6),spot=randomInt(6);
+    const sequence=shuffle(icons).slice(0,6),spot=int(6);
     q.sequence=sequence;
     q.text='Which picture was in spot '+(spot+1)+'?';
     key=sequence[spot];
     q.options=shuffle([key,...shuffle(sequence.filter(icon=>icon!==key)).slice(0,3)]);
   }else if(q.type==='scramble'){
-    key=draw(r,'scramble');
+    key=draw(r,'scramble',deck);
     const letters=word=>[...word].sort().join('');
     const candidates=scramble.filter(w=>w.length===key.length&&letters(w)!==letters(key));
     q.options=shuffle([key,...shuffle(candidates).slice(0,3)]);
@@ -129,47 +147,52 @@ function speedChallenge(r,q){
     q.jumble=shuffle(key).join('');
     if(q.jumble===key)q.jumble=key.slice(1)+key[0];
   }else{
-    const [same,odd]=shuffle(draw(r,'hunt'));
+    const [same,odd]=shuffle(draw(r,'hunt',deck));
     q.text='Find the odd one out';
     q.options=Array(16).fill(same);
-    q.options[randomInt(16)]=key=odd;
+    q.options[int(16)]=key=odd;
   }
   q.correct=q.options.indexOf(key);
 }
 function openRound(r,now){
-  r.round++; r.turn++; r.phase='ask';
+  r.round++; r.turn++;
+  const deck=deckForTurn(r),{shuffle}=deck;
   r.eligible=r.players.map(p=>p.id);
-  const type=kind(r,r.round);
+  const type=kind(r,r.round,deck);
   const q={type,category:label[type],double:r.round===r.rounds};
   let seconds=20;
   if(type==='trivia'){
     const open=available(r);
     const festive=r.mode==='holiday' && r.round===1 && categories.slice(0,2).find(k=>open.includes(k));
     const cat=r.next || festive || shuffle(open)[0];
-    const [text,...opts]=draw(r,cat);
+    const [text,...opts]=draw(r,cat,deck);
     Object.assign(q,{category:cat,text,hard:difficult.has(text),options:shuffle(opts)});
     q.correct=q.options.indexOf(opts[0]); seconds=15;
   }else if(timed.includes(type)){
-    speedChallenge(r,q); seconds=15;
+    speedChallenge(r,q,deck); seconds=15;
   }else if(type==='either'){
-    [q.text,...q.options]=draw(r,type);
+    [q.text,...q.options]=draw(r,type,deck);
   }else if(type==='vote'){
-    q.text='Who is most likely to '+draw(r,type);
+    q.text='Who is most likely to '+draw(r,type,deck);
     q.options=r.players.map(p=>p.name);
   }else if(type==='closest'){
-    [q.text,q.correct]=draw(r,type);
+    [q.text,q.correct]=draw(r,type,deck);
   }else{
-    [q.text,...q.options]=draw(r,type);
+    [q.text,...q.options]=draw(r,type,deck);
     const ids=r.eligible.filter(id=>id!==r.lastStar);
     r.lastStar=q.star=shuffle(ids)[0];
   }
   if(type==='trivia') r.next=null;
+  // Bind answer indexes to this exact prompt and option order. Never hash
+  // the correct answer into the public identifier.
+  const {correct,...card}=q;
+  q.id=createHash('sha256').update(JSON.stringify([r.turn,card])).digest('hex').slice(0,24);
   r.q=q; r.answers={}; r.result=null; r.choices=[]; r.captain=null;
-  r.start=now+2500;
   if(type==='memory'){
+    r.start=now+2500;
     r.phase='study';
     r.until=r.start+6000;
-  }else r.until=r.start+seconds*1000;
+  }else ask(r,now+2500,seconds);
 }
 function reveal(r,now){
   const {q,answers:a}=r;
@@ -210,7 +233,7 @@ function reveal(r,now){
   if(q.type==='hunt')r.result.answer=String.fromCharCode(65+correct)+' · '+q.options[correct];
   r.phase='show'; r.turn++; r.start=now; r.until=now+9500;
   if(q.type==='trivia' && !q.double){
-    const open=shuffle(available(r));
+    const open=deckForTurn(r).shuffle(available(r));
     if(r.mode==='holiday') open.sort((a,b)=>Number(categories.indexOf(a)>=2)-Number(categories.indexOf(b)>=2));
     r.choices=open.slice(0,3);
     r.captain=champ;
@@ -219,14 +242,17 @@ function reveal(r,now){
 }
 function advance(r,now){
   if(r.paused||!r.until||now<r.until) return false;
+  // Anchor near-simultaneous polls to the shared deadline. If everyone
+  // has been away, give the returning group a fresh countdown.
+  const at=now-r.until<=500?r.until:now;
   if(r.phase==='study'){
-    r.phase='ask'; r.turn++; r.start=now+1000; r.until=r.start+15000;
-  }else if(r.phase==='ask') reveal(r,now);
+    r.turn++; ask(r,at+1000,15);
+  }else if(r.phase==='ask') reveal(r,at);
   else if(r.round===r.rounds){r.phase='end'; r.turn++; r.until=null;}
   else{
     if(r.choices.length&&!r.next) r.next=r.choices[0];
-    if(r.phase==='show' && r.round===Math.ceil(r.rounds/2)) halftime(r,now);
-    else openRound(r,now);
+    if(r.phase==='show' && r.round===Math.ceil(r.rounds/2)) halftime(r,at);
+    else openRound(r,at);
   }
   return true;
 }
@@ -247,6 +273,8 @@ export function change(r,b,now){
       check(host && r.phase==='lobby','Only the host can start.');
       openRound(r,now); break;
     case 'answer': {
+      // Older tabs omit questionId. Updated clients send the displayed card.
+      if(b.questionId!==undefined&&b.questionId!==r.q?.id)return {me,changed};
       check(!r.paused&&r.phase==='ask'&&now>=r.start && now<r.until,'Answers are closed.');
       check(r.eligible.includes(me.id),'You’ll play next round.');
       if(r.answers[me.id]) return {me,changed};
@@ -267,7 +295,10 @@ export function change(r,b,now){
       check(host && r.paused,'Only the host can resume.');
       const gap=now-r.paused;
       r.start+=gap; r.until+=gap;
-      if(r.phase==='ask') for(const entry of Object.values(r.answers)) entry.at+=gap;
+      if(r.phase==='ask'){
+        if(r.readAt!=null)r.readAt+=gap;
+        for(const entry of Object.values(r.answers))entry.at+=gap;
+      }
       r.paused=null; break;
     }
     case 'again':
@@ -287,6 +318,7 @@ export function view(r,me,now){
   const visible=phase==='study'?{type:q.type,category:q.category,text:'Remember the six pictures',sequence}:publicQ;
   if(phase==='show'&&sequence)visible.sequence=sequence;
   return {code,version,host,round,rounds,mode,turn,phase,start,until,paused,choices,next,captain,result,now,
+    readAt:phase==='ask'?r.readAt:undefined,
     spot:phase==='halftime'?r.lastSpot:undefined,
     history:me?.id===host?pack(r):undefined,
     me:me?.id,players:players.map(({id,name,icon,score})=>({id,name,icon,score})),
