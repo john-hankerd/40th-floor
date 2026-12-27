@@ -691,6 +691,26 @@ footer {
 @media (min-width: 861px) and (max-width: 1023px) {
   .home .app-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Keep the five games together on wide screens and center shorter rows. */
+@media (min-width: 561px) {
+  .home #apps .app-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 18px;
+  }
+  .home #apps .app-card { flex: 0 0 calc((100% - 18px) / 2); min-width: 0; }
+  .home #apps h3 { text-wrap: balance; }
+}
+@media (min-width: 840px) {
+  .home #apps .app-card { flex-basis: calc((100% - 36px) / 3); }
+}
+@media (min-width: 1180px) {
+  .home #apps .app-card { flex-basis: calc((100% - 72px) / 5); padding: 18px; }
+  .home #apps .app-cta { padding-inline: 6px; }
+}
+
 @media (max-width: 680px) {
   .home .main-nav { display: flex; gap: 16px; }
   .home .main-nav a { font-size: 14px; }
