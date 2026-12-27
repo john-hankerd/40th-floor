@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a3025">
+<title>Premier Deck Builders · Horseshoe Lake</title>
+<meta name="description" content="Harvest trees, run the sawmill, design custom decks and help the neighbors of Horseshoe Lake get ready for the July Fourth fireworks.">
+<link rel="icon" href="art/mark.webp">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game" aria-label="Horseshoe Lake">
+ <section id="map" aria-label="Horseshoe Lake map">
+  <picture><source media="(max-aspect-ratio: 9/10)" srcset="art/portrait.webp"><img class="scene" src="art/lake.webp" alt="Cottages on Horseshoe Lake with a sawmill and workshop" fetchpriority="high"></picture>
+  <div id="places"></div>
+ </section>
+ <section id="designer" hidden aria-label="Deck designer">
+  <div id="stage"><canvas id="deck" width="1672" height="941" aria-label="Your deck design"></canvas><canvas id="route" width="1672" height="941"></canvas><div id="handles"></div></div>
+  <div id="goals"></div><div id="jobinfo"></div><div id="utilities"></div><div id="tools"></div><div id="buildStatus" hidden></div>
+ </section>
+ <div id="top"></div>
+ <div role="status" id="message"></div>
+</main>
+<dialog id="modal" aria-labelledby="mt"><div id="sheet"></div></dialog>
+<script src="game.js"></script><script src="paint.js"></script><script src="main.js"></script>
+</body></html>
