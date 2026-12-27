@@ -16,7 +16,7 @@ async function group(mode){
   return {request,players,host,room,snapshot:async()=>(await store.getWithMetadata(code)).data};
 }
 
-for(const mode of ['mix','holiday','trivia'])test('five players and a TV agree for ten rounds · '+mode,async()=>{
+for(const mode of ['mix','holiday','trivia','kids'])test('five players and a TV agree for ten rounds · '+mode,async()=>{
   const {players,host,request,snapshot,room}=await group(mode);
   const screens=[...players,null];
   let r=room;
@@ -57,7 +57,7 @@ for(const mode of ['mix','holiday','trivia'])test('five players and a TV agree f
     assert.ok(r.question.id&&!ids.has(r.question.id));
     ids.add(r.question.id);
     assert.equal(r.start-r.readAt,5000);
-    assert.equal(r.until-r.start,['trivia','memory','scramble','hunt'].includes(r.question.type)?15000:20000);
+    assert.equal(r.until-r.start,mode!=='kids'&&['trivia','memory','scramble','hunt'].includes(r.question.type)?15000:20000);
     assert.equal(r.question.correct,undefined);
     assert.equal(r.deckSeed,undefined);
     assert.deepEqual((await syncAll(r.readAt+1200)).question,r.question);

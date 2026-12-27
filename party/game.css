@@ -166,3 +166,25 @@ fieldset input:checked+span{border-color:var(--ink);background:var(--gold);box-s
 .poll-results div{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:8px;color:var(--ink);border:2px solid var(--ink);border-radius:9px;padding:7px 12px;background:linear-gradient(90deg,#7ae8d6 var(--share),var(--paper) var(--share))}
 .poll-results span{overflow-wrap:anywhere}
 @media(max-width:480px){.answers.hunt{gap:7px}.hunt .answer span{font-size:10px;left:3px;top:2px}.hunt .answer{border-radius:11px;min-height:clamp(53px,8.2svh,74px)}}
+
+/* Keep Kids prompts and all tap targets together on a phone. */
+.kids .answers.trivia,.kids .answers.scramble{grid-template-columns:1fr;max-width:470px;margin-inline:auto}
+.kids .answers.trivia .answer,.kids .answers.scramble .answer{min-height:clamp(56px,8svh,80px);font-size:clamp(19px,2.5vw,27px)}
+.kids .answers.hunt,.kids .answers.memory,.kids .answers.count,.kids .answers.pattern{grid-template-columns:repeat(3,minmax(0,1fr));max-width:430px;margin-inline:auto}
+.kids .pictures{grid-template-columns:repeat(2,minmax(0,1fr));max-width:350px}
+.kids .pictures small{font-size:18px;left:8px}
+.puzzle{display:grid;align-items:center;width:fit-content;margin:14px auto 0;font-size:clamp(23px,7.5vw,46px);letter-spacing:normal;line-height:1.15}
+.puzzle.pattern{grid-auto-flow:column;grid-auto-columns:1fr;gap:clamp(2px,1vw,8px)}
+.puzzle.pattern span:last-child{background:var(--gold);border:2px dashed var(--ink);border-radius:10px}
+.puzzle.count{grid-template-columns:repeat(3,1fr);gap:5px 13px;font-size:clamp(26px,min(9vw,5svh),46px)}
+.kids .count .answer,.kids .pattern .answer{position:relative;justify-content:center;padding:12px 0 5px;font-size:clamp(29px,8vw,46px);min-height:70px}
+.kids .count .answer span,.kids .pattern .answer span{position:absolute;top:4px;left:6px;font-size:13px;border:none;background:none;width:auto;height:auto}
+.kids .picks .chip{min-height:44px}
+@media(max-width:480px){
+  .kids .question{padding-block:15px}
+  .kids .question .eyebrow{font-size:13px;margin-bottom:9px}
+  .kids .track{margin-block:12px}
+  .kids .answers{margin-block:14px;gap:10px}
+  .kids .answers.hunt{gap:8px}
+  .kids .answers .answer{min-width:0}
+}

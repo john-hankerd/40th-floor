@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { trivia, difficult, vote, closest, spotlight, either, scramble, hunt, icons } from './questions.mjs';
+import { kidsTrivia, kidsLabels, kidsPools, picturePuzzle } from './kids.mjs';
 
 export class GameError extends Error {
   constructor(message,status=400){ super(message); this.status=status; }
@@ -29,7 +30,8 @@ function ask(r,readAt,seconds){
   r.until=r.start+seconds*1000;
 }
 const categories=Object.keys(trivia);
-const modes=['mix','holiday','trivia'];
+const kidsCategories=Object.keys(kidsTrivia);
+const modes=['mix','holiday','trivia','kids'];
 const spots=['popcorn','blooms','john','decks'];
 function halftime(r,now){
   const options=spots.filter(id=>id!==r.lastSpot);
@@ -46,8 +48,10 @@ function setMode(r,mode){
 }
 const label={vote:'Most likely to',spotlight:'In the spotlight',closest:'Closest wins',either:'Read the room',memory:'Flash memory',scramble:'Word scramble',hunt:'Odd one out'};
 const challenges=Object.keys(label);
-const pool={vote,closest,spotlight,either,scramble,hunt,...trivia};
-const timed=['trivia','memory','scramble','hunt'];
+const kidsChallenges=Object.keys(kidsLabels);
+const standardPools={vote,closest,spotlight,either,scramble,hunt,...trivia};
+const pool={...standardPools,...kidsPools};
+const timed=['trivia',...kidsChallenges];
 
 // A bit per card fits the create-room payload even after a full weekend.
 // Keep pool order stable and append rows, or bump the history version.
@@ -58,20 +62,26 @@ function pack(r){
     for(const i of r.used[k]||[])bits[i>>3]|=1<<(i%8);
     return bits.toString('base64url');
   });
-  return ['1',...decks,(r.bag||[]).map(k=>challenges.indexOf(k)).join(''),r.lastChallenge||'',r.lastSpot||''].join('.');
+  return ['2',...decks,(r.bag||[]).map(k=>challenges.indexOf(k)).join(''),r.lastChallenge||'',r.lastSpot||'',
+    (r.kidsBag||[]).map(k=>kidsChallenges.indexOf(k)).join(''),r.lastKidsChallenge||''].join('.');
 }
 function restore(r,history){
   if(typeof history!=='string'||history.length>900)return;
   const parts=history.split('.');
-  if(parts.shift()!=='1'||parts.length!==pools.length+3)return;
-  for(const k of pools){
+  const version=parts.shift();
+  // Hosts returning from before Kids keep their original trivia and challenge history.
+  const keys=version==='1'?Object.keys(standardPools):pools;
+  if(!['1','2'].includes(version)||parts.length!==keys.length+(version==='1'?3:5))return;
+  for(const k of keys){
     const bits=Buffer.from(parts.shift(),'base64url');
     r.used[k]=pool[k].flatMap((_,i)=>bits[i>>3]&(1<<(i%8))?[i]:[]);
   }
-  const [bag,last,ad]=parts;
+  const [bag,last,ad,kidsBag='',lastKids]=parts;
   if(/^[0-6]{0,7}$/.test(bag)&&new Set(bag).size===bag.length)r.bag=[...bag].map(i=>challenges[i]);
   if(challenges.includes(last))r.lastChallenge=last;
   if(spots.includes(ad))r.lastSpot=ad;
+  if(/^[0-4]{0,5}$/.test(kidsBag)&&new Set(kidsBag).size===kidsBag.length)r.kidsBag=[...kidsBag].map(i=>kidsChallenges[i]);
+  if(kidsChallenges.includes(lastKids))r.lastKidsChallenge=lastKids;
 }
 export const ttl=6*3600000;
 
@@ -95,21 +105,24 @@ function add(r,b){
   return p;
 }
 function kind(r,n,{shuffle}){
-  if(r.mode==='trivia'||n===r.rounds||r.players.length<2)return 'trivia';
+  const kids=r.mode==='kids';
+  if(r.mode==='trivia'||n===r.rounds||(!kids&&r.players.length<2))return 'trivia';
   const slot=r.rounds===5?n%2===0:[3,5,7,9].includes(n%10);
   if(!slot)return 'trivia';
-  if(!r.bag?.length){
-    r.bag=shuffle(challenges);
-    if(r.bag.at(-1)===r.lastChallenge)r.bag.unshift(r.bag.pop());
+  const bag=kids?'kidsBag':'bag',last=kids?'lastKidsChallenge':'lastChallenge';
+  if(!r[bag]?.length){
+    r[bag]=shuffle(kids?kidsChallenges:challenges);
+    if(r[bag].at(-1)===r[last])r[bag].unshift(r[bag].pop());
   }
-  return r.lastChallenge=r.bag.pop();
+  return r[last]=r[bag].pop();
 }
-function available(r){
-  const open=categories.filter(k=>(r.used[k]?.length||0)<trivia[k].length);
+function available(r,kids=r.mode==='kids'){
+  const topics=kids?kidsCategories:categories;
+  const open=topics.filter(k=>(r.used[k]?.length||0)<pool[k].length);
   if(open.length)return open;
   // Restart only after every category is exhausted. Protect the current match.
-  for(const k of categories)r.used[k]=[...(r.thisMatch?.[k]||[])];
-  return categories.filter(k=>r.used[k].length<trivia[k].length);
+  for(const k of topics)r.used[k]=[...(r.thisMatch?.[k]||[])];
+  return topics.filter(k=>r.used[k].length<pool[k].length);
 }
 function draw(r,k,{int}){
   const used=r.used[k]??=[];
@@ -123,35 +136,37 @@ function draw(r,k,{int}){
   }
   const i=left[int(left.length)];
   used.push(i);
-  if(trivia[k]){
+  if(trivia[k]||kidsTrivia[k]){
     ((r.thisMatch??={})[k]??=[]).push(i);
-    r.hardIn=difficult.has(pool[k][i][0])?2+int(2):r.hardIn-1;
+    if(trivia[k])r.hardIn=difficult.has(pool[k][i][0])?2+int(2):r.hardIn-1;
   }
   return pool[k][i];
 }
 function speedChallenge(r,q,deck){
   const {int,shuffle}=deck;
+  const others=q.kids?2:3;
   let key;
   if(q.type==='memory'){
-    const sequence=shuffle(icons).slice(0,6),spot=int(6);
+    const sequence=shuffle(icons).slice(0,q.kids?4:6),spot=int(sequence.length);
     q.sequence=sequence;
     q.text='Which picture was in spot '+(spot+1)+'?';
     key=sequence[spot];
-    q.options=shuffle([key,...shuffle(sequence.filter(icon=>icon!==key)).slice(0,3)]);
+    q.options=shuffle([key,...shuffle(sequence.filter(icon=>icon!==key)).slice(0,others)]);
   }else if(q.type==='scramble'){
-    key=draw(r,'scramble',deck);
+    const bank=q.kids?'kidWords':'scramble';
+    key=draw(r,bank,deck);
     const letters=word=>[...word].sort().join('');
-    const candidates=scramble.filter(w=>w.length===key.length&&letters(w)!==letters(key));
-    q.options=shuffle([key,...shuffle(candidates).slice(0,3)]);
-    q.text='Unscramble the letters';
+    const candidates=pool[bank].filter(w=>w.length===key.length&&letters(w)!==letters(key));
+    q.options=shuffle([key,...shuffle(candidates).slice(0,others)]);
+    q.text=q.kids?'What word can you make?':'Unscramble the letters';
     q.jumble=shuffle(key).join('');
     if(q.jumble===key)q.jumble=key.slice(1)+key[0];
-  }else{
-    const [same,odd]=shuffle(draw(r,'hunt',deck));
-    q.text='Find the odd one out';
-    q.options=Array(16).fill(same);
-    q.options[int(16)]=key=odd;
-  }
+  }else if(q.type==='hunt'){
+    const [same,odd]=shuffle(draw(r,q.kids?'kidPairs':'hunt',deck));
+    q.text=q.kids?'Tap the picture that is different':'Find the odd one out';
+    q.options=Array(q.kids?9:16).fill(same);
+    q.options[int(q.options.length)]=key=odd;
+  }else return picturePuzzle(r,q,deck,draw);
   q.correct=q.options.indexOf(key);
 }
 function openRound(r,now){
@@ -160,16 +175,18 @@ function openRound(r,now){
   r.eligible=r.players.map(p=>p.id);
   const type=kind(r,r.round,deck);
   const q={type,category:label[type],double:r.round===r.rounds};
+  const kids=r.mode==='kids'||(type==='trivia'&&r.next==='Kids');
+  if(kids){q.kids=true; q.category=kidsLabels[type]}
   let seconds=20;
   if(type==='trivia'){
-    const open=available(r);
+    const open=available(r,kids);
     const festive=r.mode==='holiday' && r.round===1 && categories.slice(0,2).find(k=>open.includes(k));
-    const cat=r.next || festive || shuffle(open)[0];
+    const cat=open.includes(r.next)?r.next:festive||shuffle(open)[0];
     const [text,...opts]=draw(r,cat,deck);
-    Object.assign(q,{category:cat,text,hard:difficult.has(text),options:shuffle(opts)});
-    q.correct=q.options.indexOf(opts[0]); seconds=15;
+    Object.assign(q,{category:cat,text,hard:!kids&&difficult.has(text),options:shuffle(opts)});
+    q.correct=q.options.indexOf(opts[0]); seconds=kids?20:15;
   }else if(timed.includes(type)){
-    speedChallenge(r,q,deck); seconds=15;
+    speedChallenge(r,q,deck); seconds=kids?20:15;
   }else if(type==='either'){
     [q.text,...q.options]=draw(r,type,deck);
   }else if(type==='vote'){
@@ -201,7 +218,7 @@ function reveal(r,now){
   let winners=[],correct=q.correct,counts,detail='',champ=null;
   if(timed.includes(q.type)){
     winners=ids.filter(id=>a[id].v===correct);
-    for(const id of winners) gains[id]=(500+Math.round(500*(1-(a[id].at-r.start)/15000)))*(q.double?2:1);
+    for(const id of winners) gains[id]=(500+Math.round(500*(1-(a[id].at-r.start)/(r.until-r.start))))*(q.double?2:1);
     champ=winners[0]||null;
     detail=champ?'Fastest correct · '+r.players.find(p=>p.id===champ).name+' in '+((a[champ].at-r.start)/1000).toFixed(2)+'s':'No correct answers this round';
   }else if(q.type==='vote'||q.type==='either'){
@@ -236,6 +253,9 @@ function reveal(r,now){
     const open=deckForTurn(r).shuffle(available(r));
     if(r.mode==='holiday') open.sort((a,b)=>Number(categories.indexOf(a)>=2)-Number(categories.indexOf(b)>=2));
     r.choices=open.slice(0,3);
+    // In a regular game a winner may opt into one Kids question. Automatic
+    // picks still use the original deck, even on the last remaining topic.
+    if(champ&&(r.mode==='mix'||r.mode==='trivia'))r.choices.push('Kids');
     r.captain=champ;
     if(!champ) r.next=r.choices[0];
   }
@@ -246,7 +266,7 @@ function advance(r,now){
   // has been away, give the returning group a fresh countdown.
   const at=now-r.until<=500?r.until:now;
   if(r.phase==='study'){
-    r.turn++; ask(r,at+1000,15);
+    r.turn++; ask(r,at+1000,r.q.kids?20:15);
   }else if(r.phase==='ask') reveal(r,at);
   else if(r.round===r.rounds){r.phase='end'; r.turn++; r.until=null;}
   else{
@@ -315,7 +335,7 @@ export function view(r,me,now){
   const {code,players,version,host,round,rounds,mode,turn,phase,start,until,paused,choices,next,captain,q,result}=r;
   const {correct,sequence,...publicQ}=q||{};
   // Never send the target or choices alongside the pictures being studied.
-  const visible=phase==='study'?{type:q.type,category:q.category,text:'Remember the six pictures',sequence}:publicQ;
+  const visible=phase==='study'?{type:q.type,category:q.category,text:q.kids?'Remember the four pictures':'Remember the six pictures',sequence}:publicQ;
   if(phase==='show'&&sequence)visible.sequence=sequence;
   return {code,version,host,round,rounds,mode,turn,phase,start,until,paused,choices,next,captain,result,now,
     readAt:phase==='ask'?r.readAt:undefined,

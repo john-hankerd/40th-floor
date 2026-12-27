@@ -15,7 +15,8 @@ let draftGuess='';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>(n||0).toLocaleString('en-US');
 const pretty=c=>c.slice(0,3)+' '+c.slice(3);
-const modes={mix:'Party mix',holiday:'Holiday mix',trivia:'Trivia only'};
+const modes={mix:'Party mix',holiday:'Holiday mix',trivia:'Trivia only',kids:'Kids · ages 6–10'};
+const kidsTip='Short questions, picture puzzles and word games. You get 20 seconds to answer.';
 function stylePicker(selected,label='Game style'){
   const options=Object.entries(modes).map(([value,title])=>
     `<option value="${value}" ${value===selected?'selected':''}>${title}</option>`
@@ -44,10 +45,19 @@ function popup(title,content){
   if(!modal.open)modal.showModal();
 }
 function how(){
+  if(room?.mode==='kids'||$('#mode')?.value==='kids'){
+    return popup('Kids · ages 6–10',`<div class="rules">
+      <p><b>Play together.</b> The host shares the room code. Pick a nickname and a face. You can also play solo.</p>
+      <p><b>Read or listen.</b> You have five seconds to read the question. A grown-up can read it out loud. Then you have 20 seconds to tap your answer.</p>
+      <p><b>Try a challenge.</b> Find the different picture, count the pictures, finish a pattern or make a word. In Picture memory, remember what was in each of the four spots.</p>
+      <p><b>Pick a topic.</b> The fastest player with the right trivia answer chooses the next topic. The last question is worth double points!</p>
+    </div>${button('close','Got it','btn gold')}`);
+  }
   popup('How to play',`<div class="rules">
   <p><b>Get everyone in.</b> One person hosts. Others scan the QR code, tap the invitation or enter the six digits. Everyone plays on their own screen, including the host.</p>
   <p><b>Read together.</b> Everyone gets five seconds to read the question before the answers appear. Speed points start when the choices open.</p>
   <p><b>Beat the clock.</b> Pick one trivia answer in 15 seconds. Get 500 points for being right, plus up to 500 for speed. The fastest correct player picks the next trivia category.</p>
+  <p><b>Kids · ages 6–10.</b> Choose Kids for a whole game or pick it as the next trivia category in Party mix or Trivia only. Kids rounds give you 20 seconds to answer.</p>
   <p><b>Keep playing.</b> Harder questions pop up at random. The host’s browser remembers which trivia you’ve seen across games until you’ve played the whole deck.</p>
   <p><b>Speed challenges.</b> Find the odd picture, unscramble a word or remember six pictures and pick the one from a numbered spot. Correct picks earn 500 to 1,000 points.</p>
   <p><b>Read the room.</b> Make your choice between two options. Side with the majority for 500 points. Both sides score in a tie.</p>
@@ -80,27 +90,35 @@ function home(display=false,prior=''){
   $('#code').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6)};
   $('#enter').onsubmit=e=>{e.preventDefault(); connect($('#code').value,display)};
 }
-function setup(host){
+function setup(host,mode='mix'){
   key=null; tv=false; document.body.className='setup';
   controls.innerHTML=button('how',icon('help')+' How to play','chip');
   const pick=Number(read('avatar')??Math.floor(Math.random()*8));
   app.innerHTML=`<form action="/party/" class="panel setupbox" id="setup">
   ${button('home',icon('close'),'x','aria-label="Back"')}
   <h1>${host?'Host a game':'Join room '+pretty(code)}</h1>
-  <label for="name">Your name</label><input id="name" name="name" maxlength="18" placeholder="Nickname" value="${esc(read('name'))}" required autocomplete="off">
+  <label for="name">Your nickname</label><input id="name" name="name" maxlength="18" placeholder="Nickname" value="${esc(mode==='kids'?'':read('name'))}" required autocomplete="off">
   <fieldset><legend>Pick a face</legend><div class="faces">${avatars.map((a,i)=>`<label><input type="radio" name="avatar" value="${i}" ${pick===i?'checked':''}><span>${a}</span></label>`).join('')}</div></fieldset>
   ${host?`<fieldset><legend>How many rounds?</legend><div class="opts">${[5,10,20,30].map(n=>`<label><input type="radio" name="rounds" value="${n}" ${n===10?'checked':''}><span>${n}</span></label>`).join('')}</div></fieldset>
-  <label for="mode">Game style</label><select id="mode" name="mode"><option value="mix">Party mix · trivia & challenges</option><option value="holiday">Holiday mix · Christmas & New Year’s</option><option value="trivia">Trivia only · all categories</option></select>`:''}
+  <label for="mode">Game style</label><select id="mode" name="mode"><option value="mix">Party mix · trivia & challenges</option><option value="holiday">Holiday mix · Christmas & New Year’s</option><option value="trivia">Trivia only · all categories</option><option value="kids">${modes.kids}</option></select>
+  <p class="sub" id="kidsTip" hidden>${kidsTip}</p>`:mode==='kids'?`<p class="sub">${modes.kids} · ${kidsTip}</p>`:''}
   <button class="btn gold">${host?'Create room':'Join game'} ${icon('arrow')}</button>
   </form>`;
+  if(host){
+    const picker=$('#mode');
+    picker.value=mode;
+    picker.onchange=()=>{$('#kidsTip').hidden=picker.value!=='kids'};
+    picker.onchange();
+  }
   $('#setup').onsubmit=async e=>{
     e.preventDefault();
     const form=e.target, data=Object.fromEntries(new FormData(form));
     const name=data.name.trim(), avatar=Number(data.avatar);
-    if(!name) return notice('Enter your name first.');
+    if(!name) return notice('Enter a nickname first.');
     await busy(async()=>{
       const r=await call({action:host?'create':'join',code,name,icon:avatar,rounds:Number(data.rounds),mode:data.mode,history:host?read('deck'):undefined});
-      save('name',name); save('avatar',avatar);
+      if(r.mode!=='kids')save('name',name);
+      save('avatar',avatar);
       key=r.key; code=r.code; save(code,key); save('last',code);
       begin(r);
     });
@@ -118,7 +136,10 @@ async function call(body){
   const transit=end-start-(data.now-received);
   if(offset===null||transit<500)offset=offset===null||Math.abs(sample-offset)>500?sample:offset*.8+sample*.2;
   // Milestones are emitted once by the server, after a successful room write.
-  for(const name of data.events||[])track(name,data);
+  if(data.mode!=='kids'&&data.events?.length){
+    startTracking();
+    for(const name of data.events)track(name,data);
+  }
   return data;
 }
 async function busy(fn){
@@ -133,8 +154,11 @@ async function connect(c,display){
   await busy(async()=>{
     try{
       const r=await call({code,key,action:key?'sync':'watch'});
-      if(tv)track('party_tv_open');
-      if(key||tv) begin(r); else setup(false);
+      if(r.mode!=='kids'){
+        startTracking();
+        if(tv)track('party_tv_open');
+      }
+      if(key||tv) begin(r); else setup(false,r.mode);
     }catch(e){
       if(e.status===401&&!tv){save(code,'');setup(false);return}
       if(read('last')===code&&e.status===404)save('last','');
@@ -205,7 +229,7 @@ function accept(r){
   }
   identity=id;
   if(!sameCard||r.paused!==old?.paused)window.scrollTo(0,0);
-  document.body.className='playing '+r.phase+(tv?' tv':'');
+  document.body.className='playing '+r.phase+(tv?' tv':'')+(r.mode==='kids'||r.question?.kids?' kids':'');
   controls.innerHTML=button('invite',icon('people')+' '+pretty(code),'chip','aria-label="Invite players, room '+code+'"')+
     (isHost()&&r.until?button(r.paused?'resume':'pause',icon(r.paused?'play':'pause')+(r.paused?' Resume':' Pause'),'chip break-control'):'')+
     button('leave',icon('exit'),'chip','aria-label="Leave room"');
@@ -227,6 +251,7 @@ function qr(){drawQR($('#modal[open] #qr')||$('#qr'),qrLink(code))}
 function lobby(){
   const r=room;
   app.innerHTML=`<section class="panel room"><h1>Party Room</h1><p class="sub">${isHost()?'':modes[r.mode]+' · '}${r.rounds} rounds</p>
+  ${r.mode==='kids'?`<p class="sub">${kidsTip}</p>`:''}
   ${shareBlock()}
   <h3>${icon('people')} Players (${r.players.length})</h3>
   <div class="roster">${r.players.map(p=>`<div><span>${avatars[p.icon]}</span>${esc(p.name)} ${p.id===r.host?icon('crown'):''}${p.id===r.me?'<small>(you)</small>':''}</div>`).join('')}</div>
@@ -270,13 +295,18 @@ function pollResults(q,counts){
   }).join('')}</div>`;
 }
 function prompt(q){
+  if(q.type==='count'||q.type==='pattern'){
+    const [text,symbols]=q.text.split('\n');
+    return esc(text)+`<span class="puzzle ${q.type}">${symbols.split(' ').map(s=>'<span>'+esc(s)+'</span>').join('')}</span>`;
+  }
   if(q.type==='scramble')return esc(q.text)+'<span class="jumble">'+esc(q.jumble)+'</span>';
   return esc(q.text);
 }
 function answering(q){
   const r=room,locked=r.mine!==undefined,can=r.eligible&&!tv&&!locked;
   if(r.phase==='study')return '<p class="sub">You’ll be asked about one numbered spot.</p>'+pictures(q.sequence);
-  const hints={either:'Pick the popular choice for 500 points',hunt:'Pick the different picture · up to 1,000 points',memory:'Pick from memory · up to 1,000 points',scramble:'Pick the matching word · up to 1,000 points',trivia:q.double?'Double points · up to 2,000':'Faster correct answers earn more points',vote:'Match the top vote for 500 points',closest:'Closest guess earns 1,000 points',spotlight:'A match earns 750 points'};
+  const hints={count:'Tap the number you counted',pattern:'Tap the next picture',either:'Pick the popular choice for 500 points',hunt:'Pick the different picture · up to 1,000 points',memory:'Pick from memory · up to 1,000 points',scramble:'Pick the matching word · up to 1,000 points',trivia:q.double?'Double points · up to 2,000':'Faster correct answers earn more points',vote:'Match the top vote for 500 points',closest:'Closest guess earns 1,000 points',spotlight:'A match earns 750 points'};
+  if(q.kids)Object.assign(hints,{hunt:'Look for one that does not match',memory:'Tap the picture you remember',scramble:'Use all the letters',trivia:q.double?'Last question · double points!':'Pick one answer'});
   const msg=tv?hints[q.type]:!r.eligible?'You’ll join in the next round':locked?'Answer locked in':hints[q.type];
   return `<p class="sub ${locked?'good':''}">${locked?icon('check'):''} ${msg}</p>`+
   (q.options?`<div class="answers ${q.type}">${q.options.map((opt,i)=>button('pick','<span>'+(q.type==='vote'?avatars[r.players[i].icon]:String.fromCharCode(65+i))+'</span> '+esc(opt),'answer c'+i%4+(locked?(r.mine===i?' picked':' faded'):''),'data-value="'+i+'" disabled '+(can?'data-enable="1"':''))).join('')}</div>`
@@ -301,7 +331,7 @@ function live(){
   app.innerHTML=`<div class="rounds"><section class="panel question">
   <div class="hud"><span>${q.double?'Final · 2×':'Round '+r.round+' / '+r.rounds}</span><strong id="clock"></strong><span>${me?fmt(me.score)+' pts':'TV display'}</span></div>
   <div class="track"><div id="bar"></div></div>
-  <div class="eyebrow">${esc(q.category)}${q.hard?'<span class="difficulty">Hard</span>':''}</div>
+  <div class="eyebrow">${q.kids||r.mode==='kids'?'Kids · ':''}${esc(q.category)}${q.hard?'<span class="difficulty">Hard</span>':''}</div>
   ${r.paused?`<div class="break-screen" role="status"><h1>Game paused</h1><p class="sub">${isHost()?'Everyone’s timer is stopped.':nameOf(r.host)+' will resume the game.'}</p>${isHost()?button('resume',icon('play')+' Resume game','btn gold'):''}</div>`:
   `<div id="ready" hidden>Get ready!</div><div id="open" hidden><h1>${prompt(q)}</h1>
     ${q.type==='spotlight'&&!show?`<p class="role">${q.star===r.me?'Make your secret pick':'Guess what '+nameOf(q.star)+' will pick'}</p>`:''}
@@ -360,6 +390,14 @@ document.addEventListener('click',async e=>{
     default:send(action);
   }
 });
+// Direct Kids links and invitations can open without loading the analytics tag.
+let trackingStarted=false;
+function startTracking(){
+  if(trackingStarted)return;
+  trackingStarted=true;
+  track=startAnalytics();
+  if(!query.has('tv'))track('party_open');
+}
 const query=new URLSearchParams(location.search);
 const initial=query.get('room')||query.get('tv');
 if(!initial && query.get('preview')==='halftime'){
@@ -367,7 +405,7 @@ if(!initial && query.get('preview')==='halftime'){
   previewHalftime(app,controls);
 }else{
   home();
-  track=startAnalytics();
-  if(!query.has('tv'))track('party_open');
   if(initial)connect(initial,query.has('tv'));
+  else if(query.get('mode')==='kids')setup(true,'kids');
+  else startTracking();
 }
