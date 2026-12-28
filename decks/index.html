@@ -7,13 +7,19 @@
 <title>Premier Deck Builders · Horseshoe Lake</title>
 <meta name="description" content="Grow pines, mine iron and forge nails. Earn a chainsaw and your own sawmill as you build nine decks around Horseshoe Lake.">
 <link rel="icon" href="art/mark.webp">
-<link rel="stylesheet" href="style.css?v=lake4">
+<link rel="stylesheet" href="style.css?v=lake5">
+<link rel="stylesheet" href="shore.css?v=lake5">
 </head>
 <body>
 <main id="game" aria-label="Horseshoe Lake">
  <section id="map" aria-label="Horseshoe Lake map">
-  <picture><source media="(max-aspect-ratio: 9/10)" srcset="art/portrait.webp"><img class="scene" src="art/lake.webp" alt="Cottages on Horseshoe Lake with a sawmill and workshop" fetchpriority="high"></picture>
-  <div id="places"></div>
+  <div id="pan" tabindex="0" aria-label="Scroll up to the nine decks or down to the supply yard">
+   <div id="coast">
+    <img src="art/shore.webp" width="724" height="2172" draggable="false" alt="A lake road from the lumberyard to nine homes and a lodge" fetchpriority="high">
+    <div id="places"></div>
+   </div>
+  </div>
+  <div id="navigation"></div>
  </section>
  <section id="designer" hidden aria-label="Deck designer">
   <div id="stage"><canvas id="deck" width="1672" height="941" aria-label="Your deck design"></canvas><canvas id="route" width="1672" height="941"></canvas><div id="handles"></div></div>
@@ -23,5 +29,5 @@
  <div role="status" id="message"></div>
 </main>
 <dialog id="modal" aria-labelledby="mt"><div id="sheet"></div></dialog>
-<script src="game.js?v=lake4"></script><script src="paint.js"></script><script src="career.js?v=lake4"></script><script src="stations.js?v=lake4"></script><script src="woodlot.js?v=lake4"></script><script src="main.js?v=lake4"></script>
+<script src="game.js?v=lake5"></script><script src="paint.js"></script><script src="career.js?v=lake5"></script><script src="materials.js?v=lake5"></script><script src="stations.js?v=lake5"></script><script src="woodlot.js?v=lake5"></script><script src="lake.js?v=lake5"></script><script src="main.js?v=lake5"></script>
 </body></html>

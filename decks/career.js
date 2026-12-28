@@ -26,10 +26,36 @@ const woodCap=p=>96+24*p.up.truck
 const millPeriod=300000
 const pack={cost:160,count:20,duration:20}
 const timer=(start,step)=>({start,end:due(start,step)})
+// Work in each area counts independently, even after its products have been spent.
+const resources={
+ forest:[
+  {name:'Pine',at:0,extra:0,tint:'#547e33'},
+  {name:'Cedar',at:8,extra:1,tint:'#358179'},
+  {name:'Maple',at:25,extra:2,tint:'#d55719'},
+  {name:'White oak',at:55,extra:3,tint:'#b37e26'},
+  {name:'Walnut',at:100,extra:4,tint:'#72412d'}
+ ],
+ mine:[
+  {name:'Ironstone',at:0,ore:1,faster:0,tint:'#ab694b'},
+  {name:'Limonite',at:10,ore:1,faster:10,tint:'#cb9126'},
+  {name:'Goethite',at:30,ore:2,faster:10,tint:'#8c4527'},
+  {name:'Hematite',at:60,ore:2,faster:20,tint:'#933c49'},
+  {name:'Magnetite',at:100,ore:3,faster:25,tint:'#465a75'}
+ ]
+}
+function rankOf(p,kind){
+ const count=p.trade.totals[kind],list=resources[kind]
+ let index=0
+ while(list[index+1]&&count>=list[index+1].at)index++
+ return {level:index+1,material:list[index],next:list[index+1],count}
+}
+const forgeSeconds=p=>Math.round(lvl(p).forge*(1-rankOf(p,'mine').material.faster/100))
+const oreYield=(p,mat=rankOf(p,'mine').material)=>mat.ore*(p.trade.owned.pick?2:1)
 function crewSetup(p,now=Date.now()){
  if(p.trade){
   p.trade.wildHits??=[0,0,0]
   p.trade.forgeQueue??=[]
+  p.trade.totals??={forest:0,mine:0}
   return p.trade
  }
  const mill=p.up.saw>0
@@ -38,7 +64,7 @@ function crewSetup(p,now=Date.now()){
  p.mill=null;p.logs=0
  return p.trade={
   plots:[0,0,0],hits:[0,0,0],planted:[0,0,0],ore:0,nails:p.done.length?0:10,
-  owned:{mill},orders:{},stock:0,lastRun:now,work:null,forge:null,forgeQueue:[],wildHits:[0,0,0],parcel:null,decor:{}
+  owned:{mill},orders:{},stock:0,lastRun:now,work:null,forge:null,forgeQueue:[],wildHits:[0,0,0],parcel:null,decor:{},totals:{forest:0,mine:0}
  }
 }
 function plant(p,i,now){
@@ -52,22 +78,22 @@ function fell(p,i,now){
  if(!(a.plots[i]>=0&&a.plots[i]<=now))return -1
  if(!a.owned.chain&&!a.hits[i]){a.hits[i]=1;return 0}
  a.hits[i]=0;a.plots[i]=-1
- const gain=yieldWood(p);p.boards+=gain;return gain
+ const gain=yieldWood(p);p.boards+=gain;a.totals.forest++;return gain
 }
-// Wild trees are always available. A mature lake pine yields twelve times as much.
-const forestYield=p=>yieldWood(p)/12
+// Forest species add to the tool bonuses. Lake pines still produce a full load.
+const forestYield=(p,mat=rankOf(p,'forest').material)=>yieldWood(p)/12+mat.extra
 function cutWild(p,i){
  const a=p.trade
  if(!Number.isInteger(i)||i<0||i>=a.wildHits.length)return 0
  if(!a.owned.chain&&!a.wildHits[i]){a.wildHits[i]=1;return 0}
  a.wildHits[i]=0
  const gain=forestYield(p)
- p.boards+=gain
+ p.boards+=gain;a.totals.forest++
  return gain
 }
 function mineIron(p){
- const gain=p.trade.owned.pick?2:1
- p.trade.ore+=gain
+ const gain=oreYield(p)
+ p.trade.ore+=gain;p.trade.totals.mine++
  return gain
 }
 const forgeLimit=p=>p.done.length?12:2
@@ -77,7 +103,7 @@ function forgeNails(p,now){
  if(!a.ore)return false
  const count=Math.min(a.ore,forgeLimit(p))
  const tail=a.forgeQueue.at(-1)||a.forge
- const batch={...timer(Math.max(now,tail?.end||0),lvl(p).forge),qty:10*count}
+ const batch={...timer(Math.max(now,tail?.end||0),forgeSeconds(p)),qty:10*count}
  if(a.forge)a.forgeQueue.push(batch)
  else a.forge=batch
  a.ore-=count;return true

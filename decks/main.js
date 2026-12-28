@@ -1,6 +1,10 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const paths={
+ lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
+ down:'M12 3v17 M5 13l7 7 7-7',
+ up:'M12 21V4 M5 11l7-7 7 7',
+ ore:'M2 13l5-8 10-2 5 9-4 8-11 1z M2 13l9 2 6-12 M7 5l4 10-4 6 M11 15l7 5 4-8z',
  pick:'M3 21L16 5l2 2L6 22z M5 3Q18 0 22 17L17 10 10 5z',
  chain:'M9 11L19 2Q24 1 22 6L13 15 M4 10h5l6 6-4 5H3L1 17z M7 10L8 6L12 9 M5 15h3 M6 18h3 M14 6l3 3',
  nail:'M2 7h10 M5 7l2 15 2-15 M12 2h10 M15 2l2 16 2-16',
@@ -52,7 +56,7 @@ if(!db?.profiles?.length)db={profiles:[fresh()],index:0,sound:true}
 for(const p of db.profiles)crewSetup(p)
 let s=db.profiles[db.index]
 let screen='map',mode='',job,plan,tab='',sub='',undo=[],night=false,compare=false,walk=false,drag=null,metrics,building=false,lock=false,dialogKind='',savedRec=null,revision=0
-const tall=matchMedia('(max-aspect-ratio:9/10)'),reduced=matchMedia('(prefers-reduced-motion:reduce)')
+const reduced=matchMedia('(prefers-reduced-motion:reduce)')
 function save(){try{localStorage.setItem(SAVE,JSON.stringify(db));storeOK=true}catch{storeOK=false}}
 let msgTimeout
 function tell(t,n=3000){clearTimeout(msgTimeout);$('message').textContent=t;msgTimeout=setTimeout(()=>$('message').textContent='',n)}
@@ -83,45 +87,21 @@ function hud(){
  $('top').innerHTML=btn(screen==='map'?'menu':'map','<img src="art/mark.webp" alt="Premier Deck Builders LLC">','mark','aria-label="'+(screen==='map'?'Game menu':'Return to lake')+'"')+
  `<div class="group"><div class="stats">${btn(free?'brief':'map',icon('wood')+'<span id="stock">'+(free?'∞':s.boards)+'</span><span class="wordboards">boards</span>','','aria-label="'+(free?'Design rules':'Gather supplies')+'"')}${btn(free?'brief':'workshop',icon('coin')+(mode==='free'?'∞':fmt(mode==='week'?job.budget:s.coins)),'','aria-label="'+(free?'Design rules':'Coins and supply shop')+'"')}</div>${screen==='map'?round('menu','menu','Game menu'):round('map','more','Return to lake')}</div>`
 }
-function showMap(){
+function showMap(target='yard'){
  crewSetup(s)
  if(building)return
  closeBox();revision++;screen='map';mode='';job=plan=drag=null;walk=false
  document.body.className='';$('map').hidden=false;$('designer').hidden=true;$('message').textContent=''
- hud();paintMap()
+ hud();paintMap(target)
 }
-function paintMap(){
- task=planTask()
- const t=tall.matches,n=s.done.length,next=n<9,idx=n%4
- const xy=t?[[75,30],[32,25],[20,17],[13,10]]:[[67.5,29],[41,24],[25,21],[18,16]]
- let [x,y]=xy[idx];if(!t&&idx===3){x=20;y=19}
- if(t&&idx===2)x=34; if(t&&idx===3){x=47;y=17}
- if(t)x=Math.min(x,66);else if(idx===3)y=24
- if(n===8){x=t?61:59;y=t?37:33}
- let [cx,cy]=t?[75,30]:[67.5,29]
- const outline=t?'M54,39 Q51,32 69,30 T98,35 L95,42 Q79,46 54,39Z':'M47,51 C43,49 56,39 60,37 L69,32 Q78,35 77,43 C76,48 70,56 60,56 Z'
- let shine=Array.from({length:17},(_,i)=>`<i class="shine" style="top:${t?5+i*17%16:3+i*11%18}%;left:${t?37+i*23%54:52+i*23%44}%;animation-delay:-${i*.47}s"></i>`).join('')
- let markers=s.done.map((rec,i)=>{
-  const [xx,yy]=xy[i%4],shift=i<4?0:t?5:4
-  return btn('see:'+i,icon('star'),'glass ribbon',`style="left:${xx+shift-2}%;top:${yy+3+(i>=4?3:0)}%" title="${jobs[i].name}" aria-label="View ${jobs[i].name}"`)
- }).join('')
- let pin=`<span class="drop"><svg viewBox="0 0 44 62" aria-hidden="true"><defs><linearGradient id="pinfill" x2=".3" y2="1"><stop stop-color="#fcbe2d"/><stop offset="1" stop-color="#b26100"/></linearGradient></defs><path d="M22 60C19 44 1 35 1 22a21 21 0 0 1 42 0C43 36 26 44 22 60Z" fill="url(#pinfill)" stroke="#fff5bc" stroke-width="2"/><circle cx="22" cy="22" r="17.5" fill="#855409"/></svg>${icon('hammer')}</span><span class="glass">Deck</span>`
- $('places').innerHTML=shine+markers+stations()+
- (next?`<svg id="sel" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${outline}" transform="translate(${x-cx},${y-cy})" vector-effect="non-scaling-stroke"/></svg>`+btn('chop',pin,'jobpin',`id="sitepin" style="top:${y}%;left:${x}%"`):
- btn('portfolio',icon('book')+'My decks','pin glass','id="finishedLake"'))+stand()
- document.querySelectorAll('#stand .pine canvas').forEach((c,i)=>c.getContext('2d').drawImage(drawPine(i),0,0))
- refreshTask()
- if(next)ready(task.p).catch(()=>{})
-}
-tall.addEventListener('change',()=>{if(screen==='map')paintMap()})
 function menu(){
  popup('menu','Premier Deck Builders','Horseshoe Lake',`<div class="choices">
- ${choice('map','axe','Back to the lake','Gather supplies and build decks')}
+ ${choice('close','more','Back to the map','Scroll up for decks and down for supplies')}
  ${s.trade.work?choice('jobsite','hammer','Current build',s.trade.work.rec.name):s.done.length<9?choice('visit','hammer',s.drafts[s.done.length]?'Continue my design':'Design this deck myself',jobs[s.done.length].name):''}
  ${choice('workshop','tools','Supply shop','Buy nails, tools and a sawmill')}
  ${choice('levels','trophy','Deck jobs','Build times, supplies and level rewards')}
- ${choice('forest','tree','Forest','Cut extra wood while your pines grow')}
- ${choice('mine','pick','Iron mine','Mine ore and queue batches of nails')}
+ ${choice('forest','tree','Forest · Lv '+rankOf(s,'forest').level,rankOf(s,'forest').material.name+' · Cut trees to discover new lumber')}
+ ${choice('mine','pick','Mine · Lv '+rankOf(s,'mine').level,rankOf(s,'mine').material.name+' · Mine ore and forge nails')}
  ${choice('free','shape','Free build','Unlimited boards, all four yards and every finish')}
  ${choice('portfolio','book','My decks','Revisit your designs and save photos')}
  ${choice('club','trophy','Weekly challenge','Same yard, same budget, local voting')}
@@ -278,7 +258,7 @@ function previewUI(){
  $('jobinfo').innerHTML=`<div class="reviewtitle glass"><b>${compare?'Before':job.name}</b><small>${n}</small></div>`
  $('utilities').innerHTML=round('before',compare?'preview':'home',compare?'See your deck':'See original yard')+round('night',night?'sun':'moon','Change lighting')+round('photo','film','Save photo')
  const caption=rec?'':mode==='free'&&!walk?'Unlimited supplies':walk?(metrics.route.length?'Walkway clear':'Walkway blocked'):metrics.valid?'All requests met':metrics.goals.filter(g=>g[2]).length+' of '+metrics.goals.length+' goals'
- liveList();const actions=rec?btn('portfolio','My decks','btn secondary')+btn('remix','Edit a copy','btn')+btn('map','Lake','btn gold'):
+ liveList();const actions=rec?btn('portfolio','My decks','btn secondary')+btn('remix','Edit a copy','btn')+btn('resumeMap','Lake','btn gold'):
  btn('edit','Edit','btn secondary')+btn('walk',icon('path')+(walk?'Hide route':'Walkway'),'btn')+btn('review',mode==='free'?'Save design':mode==='week'?'Enter':'Review job','btn gold')
  $('tools').innerHTML=`<div class="reviewhud glass">${rec?'':'<b>'+caption+'</b>'}<div class="duo">${actions}</div></div>`
  if(rec&&winRecord===savedRec)showWin(savedRec)
@@ -422,6 +402,14 @@ function act(a,v,x,e){
  }
  case 'close':closeBox();break
  case 'map':showMap();break
+ case 'resumeMap':showMap('restore');break
+ case 'zoom':changeZoom(+v);break
+ case 'locate':navigateLake('current');break
+ case 'goLot':navigateLake(+v);break
+ case 'lot':openLot(+v);break
+ case 'supplies':showSupplies();break
+ case 'yard':navigateLake('yard');break
+ case 'grades':gradeList(v);break
  case 'visit':brief(jobs[s.done.length]);break
  case 'start':openDesign();break
  case 'brief':brief(job);break

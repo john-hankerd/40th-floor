@@ -41,11 +41,6 @@ svg{display:inline-block;vertical-align:middle;width:1.32em;height:1.32em}
 #sel path{stroke:#ffdf52;stroke-width:3;fill:#ffbd1212}
 .atlas{position:absolute;bottom:var(--safe);left:var(--left);right:var(--right);display:flex;justify-content:space-between;align-items:flex-end;gap:8px;font-size:var(--txt);pointer-events:none}
 .atlas>*{pointer-events:auto}
-.progress{text-align:left;display:block;padding:.66em .98em .8em;min-width:14em}
-.progress strong{display:block;font-size:1.35em;line-height:1.1;margin-bottom:.13em;letter-spacing:-.03em}
-.progress span{font-size:.92em;display:block}
-.meter{height:.86em;border:1.5px solid #fffae1;background:#081c15;border-radius:1em;display:block;margin-top:.45em;overflow:hidden;box-shadow:inset 0 2px 4px #0007}
-.meter i{display:block;height:100%;background:linear-gradient(#ffdc57,#eba200);border-radius:1em;box-shadow:inset 0 1px 3px #ffffb5}
 .gold{background:linear-gradient(175deg,#ffd652 1%,#ffb71b 82%,#f79d0d);box-shadow:inset 0 0 0 2px #e49709,inset 0 0 0 3px #ffe68d,0 3px 0 #a66312,0 6px 14px #23190044;border:1px solid #ffe9a1;color:#241b04;text-shadow:none}
 .big{font-size:clamp(21px,1.82vw,36px);border-radius:.76em;padding:.6em 1.06em;min-width:8.5em}
 .rightact{display:flex;align-items:center;gap:.62em;margin-bottom:.26em}
@@ -100,8 +95,6 @@ svg{display:inline-block;vertical-align:middle;width:1.32em;height:1.32em}
  .stats svg{width:1.56em;height:1.6em}
  #places .pin,#places .jobpin{font-size:clamp(15px,3.8vw,24px)}
  #sawpin{top:46%;left:24%}#shop{top:59%;left:77%}
- .progress{min-width:0;flex:1;padding:11px}
- .progress strong{font-size:clamp(17px,4.9vw,30px)}
  .big{padding:.63em .62em;min-width:0;white-space:nowrap;font-size:clamp(18px,4.7vw,27px)}
  .atlas{align-items:center}.rightact{margin:0}
  .rightact .round{position:absolute;bottom:calc(100% + 12px);right:0}
@@ -132,7 +125,7 @@ svg{display:inline-block;vertical-align:middle;width:1.32em;height:1.32em}
  :root{--edge:8px;--txt:14px}.mark{width:116px;font-size:12px;padding:.5em}
  .round{height:2.55em;width:2.55em}.stats button{height:2.4em;font-size:14px}
  #jobinfo{top:calc(var(--top) + 42px)}.jobchip{padding:.38em .64em;font-size:13px}
- #places .pin,#places .jobpin{font-size:15px}.progress{padding:.5em .88em;min-width:12.5em}.progress strong{font-size:1.22em}
+ #places .pin,#places .jobpin{font-size:15px}
  .bardock{font-size:14px;padding:4px}.tab{padding:.38em .78em}.tray{font-size:14px;padding:4px}.option{min-height:2.85em}
  #tools{gap:5px}.subnav{padding:2px}.subnav button{padding:5px 11px}
  #utilities{top:46%;gap:4px}.big{font-size:19px}.handle b{font-size:12px}.toolbox{gap:4px}
@@ -294,7 +287,6 @@ body:has(#map:not([hidden])) .stats button+button:before{display:none}
 .woodProgress{flex:1;min-width:0}
 .goalLine{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;gap:.5em}
 .goalLine span{font-size:.85em;color:#fff2be}
-.woodProgress .meter{height:.82em;margin-top:.38em}
 #woodFill{transition:width .22s}
 .lumber .big,.win .big{font-size:1.18em;min-width:7.85em;min-height:2.6em;padding:.52em .6em;white-space:nowrap;gap:.37em;line-height:1}
 #mainAct[data-a="assemble"]{animation:finished 1.4s ease-in-out infinite}
@@ -310,7 +302,6 @@ body:has(#map:not([hidden])) .stats button+button:before{display:none}
  .goalLine{display:block;line-height:1.26}
  .goalLine span{display:block;margin-top:2px}
  .lumber .big,.win .big{font-size:clamp(16px,4.6vw,21px);min-width:7.8em;min-height:3.08em;padding:.46em}
- .lumber .meter{height:.7em;margin-top:.3em}
  .win strong{font-size:clamp(15px,4.3vw,20px)}
  .win span{font-size:14px}
  .pine canvas{left:-6%;width:112%}
@@ -366,7 +357,6 @@ body:has(#map:not([hidden])) .stats button+button:before{display:none}
 .materials svg{height:1.39em;width:1.43em;color:#c8def5}
 .materials .gathered{color:#b9f3bf}
 .lumber .big{min-height:3em}
-#workpanel .meter,.lumber .meter{height:.6em;margin-top:.36em}
 #workpanel>div:first-child{flex:1}
 #workpanel{width:min(30em,94vw)}
 #workpanel .big{min-width:6em}

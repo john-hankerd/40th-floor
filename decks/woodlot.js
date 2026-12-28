@@ -49,37 +49,28 @@ function planTask(){
  return {j,p,need:evaluate(p,j).boards}
 }
 function stand(){
- const pines=[0,1,2].map(i=>btn('chop:'+i,
+ return '<div id="stand">'+[0,1,2].map(i=>btn('chop:'+i,
   '<span class="stump"></span><canvas width="380" height="640"></canvas><span class="axe"></span>',
-  'pine','aria-label="Cut tree '+(i+1)+'"')).join('')
- return `<div id="stand">${pines}</div>
- <div class="lumber glass">
-  <div class="woodProgress" aria-live="polite">
-   <div class="goalLine"><b id="direction"></b><span id="amount"></span></div>
-   <div class="materials"><span id="matWood" title="Boards"></span><span id="matNails" title="Nails"></span></div>
-   <div class="meter"><i id="woodFill"></i></div>
-  </div>
-  ${btn('chop','Use axe','gold big','id="mainAct"')}
- </div>`
+  'pine','aria-label="Cut tree '+(i+1)+'"')).join('')+'</div>'
 }
 function stations(){
- const l=lvl(s).level
  return btn('workshop',icon('tools')+'Shop','pin glass','id="tradeShop"')+
- btn('mine',icon('pick')+'<span>Mine</span>','pin glass','id="tradeMine" aria-label="Mine"')+
- btn('forest',icon('tree')+'Forest','pin glass','id="tradeForest"')+
- ((l>=5||s.trade.owned.mill)?btn('mill',icon('saw')+'<span>Sawmill</span>','pin glass','id="tradeMill"'):'')
+ btn('mine',icon('pick')+'<span></span>','pin glass','id="tradeMine" aria-label="Mine"')+
+ btn('forest',icon('tree')+'<span></span>','pin glass','id="tradeForest" aria-label="Forest"')+
+ btn('mill',icon('saw')+'<span></span>','pin glass','id="tradeMill" aria-label="Sawmill"')
 }
 const put=(el,code)=>{if(el&&el._paint!==code){el.innerHTML=code;el._paint=code}}
 function refreshTask(now=Date.now()){
  if(screen!=='map')return
  const a=s.trade,t=lvl(s),w=a.work
- if($('tradeMill'))put($('tradeMill').lastElementChild,a.stock?'+'+a.stock+' boards':a.orders.mill?leftAt(a.orders.mill.end,now):'Sawmill')
- if($('tradeMine'))put($('tradeMine').lastElementChild,'Mine'+(a.forge?'<small>'+leftAt(a.forge.end,now)+'</small>':a.ore?'<small>'+fmt(a.ore)+' ore</small>':''))
+ const forestRank=rankOf(s,'forest'),mineRank=rankOf(s,'mine')
+ put($('tradeMill').lastElementChild,a.stock?'+'+a.stock+' boards':a.orders.mill?leftAt(a.orders.mill.end,now):'Sawmill'+(t.level<5&&!a.owned.mill?'<small>Deck 5</small>':''))
+ put($('tradeMine').lastElementChild,'Mine<small>'+(a.forge?leftAt(a.forge.end,now):'Lv '+mineRank.level+' · '+mineRank.material.name)+'</small>')
+ put($('tradeForest').lastElementChild,'Forest<small>Lv '+forestRank.level+' · '+forestRank.material.name+'</small>')
  if(!$('stand'))return
  const readyWood=task&&s.boards>=task.need,readyNails=a.nails>=t.nails
  const mature=v=>v>=0&&v<=now
  const hasTrees=a.plots.some(mature),hasStumps=a.plots.includes(-1)
- const waitTo=Math.min(...a.plots.filter(v=>v>now))
  const readyBuild=!w&&readyWood&&readyNails
  const done=w&&w.end<=now
  const tool=a.owned.chain?'chain':'axe'
@@ -98,55 +89,29 @@ function refreshTask(now=Date.now()){
   tree.setAttribute('aria-label',desc)
   put(badge,isCut?icon(tool):action==='plant'?icon('extras')+'Plant':leftAt(end,now))
  }
- let action,txt,ic,big,sub
- const earn=w?fmt(w.rec.pay-w.rec.cost):''
- const forgeDone=Math.min(a.forge?.end||Infinity,a.parcel?.end||Infinity)
- let pct=task?(Math.min(1,s.boards/task.need)+Math.min(1,a.nails/t.nails))/2:1
- if(t.level===1)pct=Math.min(1,s.boards/task.need)
- if(!task){
-  big='Lake complete!';sub='9 / 9'
-  action='newlake';txt='Play again';ic='trophy'
- }else if(w){
-  pct=clamp((now-w.start)/(w.end-w.start),0,1)
-  big=done?'Complete!':'Building · '+leftAt(w.end,now)
-  sub=done?'+'+earn+' coins':Math.floor(100*pct)+'%'
-  if(done){action='claim';txt='Collect';ic='coin'}
-  else if(hasStumps){action='plantAll';txt='Plant trees';ic='extras'}
-  else if(hasTrees){action='chop';txt=a.owned.chain?'Chainsaw':a.hits.some(Boolean)?'Cut again':'Swing axe';ic=tool}
-  else {action='jobsite';txt='See build';ic='hammer'}
- }else{
-  big='Level '+t.level
-  sub=spanTime(buildingTime(s))+' build'
-  if(readyBuild){big='Ready!';action='assemble';txt='Build deck';ic='hammer'}
-  else if(!readyWood&&a.stock){action='takeStock';txt='Get boards';ic='wood'}
-  else if(!readyWood&&hasTrees){
-   action='chop';txt=a.owned.chain?'Chainsaw':a.hits.some(Boolean)?'Cut again':'Swing axe';ic=tool
-  }else if(!readyWood&&hasStumps){
-   action='plantAll';txt='Plant trees';ic='extras';sub=spanTime(t.grow)+' to grow'
-  }else if(!readyNails&&!a.forge&&needOre()>0){
-   const canForge=a.ore>=needOre()
-   action='mine';txt=canForge?'Make nails':'Mine ore';ic=canForge?'nail':'pick'
-  }else if(!readyWood){
-   big='Trees · '+leftAt(waitTo,now);sub=''
-   if(!readyNails&&a.forge){action='mine';txt='View forge';ic='nail'}
-   else{action='forest';txt='Cut wood';ic=tool}
-  }else{
-   big='Nails · '+leftAt(forgeDone,now);sub=''
-   if(hasStumps){action='plantAll';txt='Plant trees';ic='extras'}
-   else{action=a.forge?'mine':'workshop';txt=a.forge?'View forge':'Shop';ic=a.forge?'nail':'tools'}
-  }
- }
- put($('direction'),big);put($('amount'),sub)
- put($('matWood'),icon('wood')+fmt(s.boards)+(w||!task?' boards':' / '+task.need))
- put($('matNails'),icon('nail')+fmt(a.nails)+(w||!task?' nails':' / '+t.nails))
- $('matWood').classList.toggle('gathered',!w&&readyWood)
- $('matNails').classList.toggle('gathered',!w&&readyNails)
- $('woodFill').style.width=100*pct+'%'
- const b=$('mainAct'),site=$('sitepin')
- b.dataset.a=action;put(b,icon(ic)+txt)
+ let action,txt,ic
+ if(!task){action='newlake';txt='Play again';ic='trophy'}
+ else if(done){action='claim';txt='Collect';ic='coin'}
+ else if(readyBuild){action='assemble';txt='Build deck';ic='hammer'}
+ else if(!w&&!readyWood&&a.stock){action='takeStock';txt='Get boards';ic='wood'}
+ else if(w&&hasStumps){action='plantAll';txt='Plant trees';ic='extras'}
+ else if((w||!readyWood)&&hasTrees){
+  action='chop';txt=a.owned.chain?'Chainsaw':a.hits.some(Boolean)?'Cut again':'Swing axe';ic=tool
+ }else if(!readyWood&&hasStumps){action='plantAll';txt='Plant trees';ic='extras'}
+ else if(w){action='jobsite';txt='See build';ic='hammer'}
+ else if(!readyNails&&!a.forge&&needOre()>0){
+  const canForge=a.ore>=needOre()
+  action='mine';txt=canForge?'Make nails':'Mine ore';ic=canForge?'nail':'pick'
+ }else if(!readyWood){action='forest';txt='Cut wood';ic=tool}
+ else if(hasStumps){action='plantAll';txt='Plant trees';ic='extras'}
+ else{action=a.forge?'mine':'workshop';txt=a.forge?'View forge':'Shop';ic=a.forge?'nail':'tools'}
+ put($('matWood'),fmt(s.boards));put($('matNails'),fmt(a.nails));put($('matOre'),fmt(a.ore))
+ $('mainAct')._task=[action,txt,ic]
+ syncLakeAction()
  if(!task)return
- site.dataset.a=done?'claim':w?'jobsite':readyBuild?'assemble':'levels'
- put(site.lastElementChild,done?'Collect':w?leftAt(w.end,now):readyBuild?'Build deck':'Level '+t.level)
+ const status=done?'Collect · +'+fmt(w.rec.pay-w.rec.cost):w?'Building · '+leftAt(w.end,now):readyBuild?'Ready to build':task.need+' boards · '+t.nails+' nails'
+ put($('deckState'),status)
+ $('lot'+task.j.id).classList.toggle('buildNow',readyBuild||!!done)
 }
 function chip(tree,text){
  const x=document.createElement('span')
@@ -162,6 +127,7 @@ function chopTree(index){
  }
  const tree=$('stand').children[index]
  if(!tree||tree.disabled)return
+ const level=rankOf(s,'forest').level
  const gain=fell(s,+index,now)
  if(gain<0)return
  hit(true)
@@ -174,6 +140,7 @@ function chopTree(index){
   setTimeout(()=>{if(tree.isConnected){tree.classList.remove('felled','swing');refreshTask()}},560)
  }
  save();refreshTask()
+ if(level!==rankOf(s,'forest').level)tell('Forest level '+(level+1)+' · '+rankOf(s,'forest').material.name+' unlocked!')
 }
 function plantPlot(i){
  const now=Date.now()
@@ -199,7 +166,7 @@ function jobsite(){
  $('buildStatus').hidden=true
  $('jobinfo').innerHTML='<div class="reviewtitle glass"><b>'+job.name+'</b><small>Level '+(job.id+1)+' · '+w.rec.area+' ft²</small></div>'
  $('tools').innerHTML='<div class="workActions">'+btn('forest',icon('tree')+'Cut wood','glass')+btn('mine',icon('pick')+'Mine ore','glass')+'</div>'+
- '<div class="win glass" id="workpanel"><div><strong id="workCaption"></strong><span id="workTime"></span><div class="meter"><i id="workBar"></i></div></div>'+btn('map','Back to lake','gold big','id="workBtn"')+'</div>'
+ '<div class="win glass" id="workpanel"><div><strong id="workCaption"></strong><span id="workTime"></span></div>'+btn('yard','Supplies','gold big','id="workBtn"')+'</div>'
  updateSite(Date.now())
 }
 function updateSite(now){
@@ -212,10 +179,9 @@ function updateSite(now){
  }
  const done=now>=w.end
  put($('workCaption'),done?'Deck complete!':v<.2?'Framing':v<.64?'Laying boards':v<.78?'Finishing edges':'Furnishing')
- put($('workTime'),done?'+'+fmt(w.rec.pay-w.rec.cost)+' coins':leftAt(w.end,now)+' left · '+Math.floor(v*100)+'%')
- $('workBar').style.width=100*v+'%'
+ put($('workTime'),done?'+'+fmt(w.rec.pay-w.rec.cost)+' coins':leftAt(w.end,now)+' left')
  const b=$('workBtn')
- b.dataset.a=done?'claim':'map';put(b,done?'Collect':'Back to lake')
+ b.dataset.a=done?'claim':'yard';put(b,done?'Collect':'Supplies')
 }
 function claimJob(){
  const rec=collectDeck(s,Date.now())
@@ -228,7 +194,7 @@ function showWin(rec){
  $('tools').innerHTML=`<div class="win glass reward">
  <div><strong>${final?'Lake complete!':'Deck complete!'}</strong>
  <span>${rec.area} ft² · ${icon('coin')}+${fmt(rec.pay-rec.cost)}</span></div>
- <div class="duo">${btn('furnish:'+rec.id,'Furnish','btn secondary')}${btn('map',final?'Lake':'Next deck','btn gold')}</div>
+ <div class="duo">${btn('furnish:'+rec.id,'Furnish','btn secondary')}${btn(final?'yard':'locate',final?'Lake':'Next deck','btn gold')}</div>
  </div>`
 }
 

@@ -1,16 +1,21 @@
 'use strict'
 function levels(){
- popup('levels','Horseshoe Lake · '+s.done.length+' of 9 complete','Deck jobs',
- '<div class="list">'+jobs.map((j,i)=>{
-  const t=tiers[i],active=i===s.done.length,built=s.done[i],time=active?buildingTime(s):Math.round(t.build*(s.trade.owned.team?.8:1))
+ popup('levels','Horseshoe Lake','Decks around the lake',
+ '<div class="stops">'+jobs.map((j,i)=>{
+  const t=tiers[i],active=i===s.done.length,built=s.done[i],time=Math.round(t.build*(s.trade.owned.team?.8:1))
   const m=evaluate(readyPlan(j),j)
-  return `<div class="levelrow ${active?'today':''}"><b>${i+1}</b><span><strong>${j.name}</strong>
-  <small>${built?built.area:m.area} ft² · ${m.boards} boards · ${t.nails} nails</small>
-  <small>${t.unlock}</small></span>${built?btn('see:'+i,'View','btn slim secondary'):'<b>'+spanTime(time)+'</b>'}</div>`
- }).join('')+'</div>'+btn(s.trade.work?'jobsite':'close',s.trade.work?'See construction':'Back to lake','btn gold'))
+  const state=built?'Built':active?s.trade.work?'Building':'Current deck':'Deck '+(i+1)
+  return btn('goLot:'+i,`<span class="stopThumb" style="background-image:url(art/${yards[j.yard]}.webp)"><b>${i+1}</b></span>
+  <span><small>${state} · ${built?built.area+' ft²':spanTime(time)}</small><strong>${j.name}</strong>
+  <small>${built?built.boards:m.boards} boards · ${t.nails} nails</small></span>${icon(built?'check':active?'hammer':'lock')}`,'stop '+(active?'today':''),'aria-label="Find deck '+(i+1)+' on the map"')
+ }).join('')+'</div>'+btn('yard',icon('down')+'Back to supplies','btn gold'))
+ const current=$('sheet').querySelector('.today')
+ if(current)$('modal').scrollTop=Math.max(0,current.offsetTop-$('modal').clientHeight/2)
 }
 function help(){
  popup('help','Horseshoe Lake','How to play',`
+ <p><b>Explore the lake.</b> Scroll up the road for nine numbered decks and down for supplies. Tap a number to check a job or revisit a finished deck. The bottom shortcuts take you straight to your crew or supplies.</p>
+ <p><b>Discover materials.</b> Each tree you fell counts toward your forest level. Each strike advances your mine. New woods yield more boards, and richer veins give extra ore or shorten forging time. Tap the material name to see all five levels.</p>
  <p><b>Cut and replant.</b> Tap a lake pine ${s.trade.owned.chain?'once with the chainsaw':'twice with the axe'} for ${yieldWood(s)} boards. Tap a stump to plant a new tree. At this level it grows in ${spanTime(lvl(s).grow)}.</p>
  <p><b>Work ahead.</b> Tap Forest to cut smaller trees anytime, even when all three lake pines are growing. You can store as many boards, pieces of ore and nails as you like.</p>
  <p><b>Make nails.</b> Tap the rocks in the mine. Each piece of ore makes 10 nails. Start a batch or queue more while the forge runs. Your first deck comes with enough nails.</p>
@@ -46,19 +51,19 @@ function stockClock(now){
  b.dataset.a=finished?'claim':'close'
  b.classList.toggle('gold',!!finished)
  put(b,finished?'Collect deck':screen==='site'?'Back to build':'Back to lake')
- put($('stockTime'),w?(finished?'Deck ready':'Building · '+leftAt(w.end,now)):'Level '+lvl(s).level)
+ put($('stockTime'),w?(finished?'Deck ready':'Building · '+leftAt(w.end,now)):s.done.length===jobs.length?'Lake complete':'Deck '+lvl(s).level)
 }
 function forest(){
- popup('forest','<span id="stockTime"></span>','Pine forest',`
- <div class="grove" role="group" aria-label="Cut forest pines for extra boards">
+ popup('forest','<span id="stockTime"></span>','Forest',`
+ <div class="grove" role="group" aria-label="Cut forest trees for extra boards">
  ${[0,1,2].map(i=>btn('wild:'+i,'<canvas width="380" height="640"></canvas><span class="axe"></span>',
  'wild','aria-label="Cut forest tree '+(i+1)+'" id="wild'+i+'"')).join('')}</div>
- <div id="forestInfo"></div>${stockFooter('mine')}`)
- document.querySelectorAll('.grove canvas').forEach((c,i)=>c.getContext('2d').drawImage(drawPine(i),0,0))
+ ${rankCard('forest')}<div id="forestInfo"></div>${stockFooter('mine')}`)
  forestPanel()
 }
 function forestPanel(){
  if(dialogKind!=='forest')return
+ drawGrove(showRank('forest').level)
  const a=s.trade,chain=a.owned.chain
  for(let i=0;i<3;i++){
   const tree=$('wild'+i),hitOnce=!chain&&!!a.wildHits[i]
@@ -67,7 +72,7 @@ function forestPanel(){
   put(tree.querySelector('.axe'),icon(chain?'chain':'axe'))
  }
  const hint=chain?'Tap a tree once':a.wildHits.some(Boolean)?'Tap a marked tree again':'Tap a tree twice'
- put($('forestInfo'),'<b>'+hint+' for '+forestYield(s)+' boards.</b><div class="note">There’s always another tree here. Fully grown pines at the lake give '+yieldWood(s)+' boards each.</div>')
+ put($('forestInfo'),'<b>'+hint+' for '+forestYield(s)+' boards.</b><div class="note">A full-grown lake pine gives '+yieldWood(s)+' boards.</div>')
  stockTotals()
 }
 function chopWild(i){
@@ -86,21 +91,23 @@ function mine(){
  popup('mine','<span id="stockTime"></span>','Iron mine',`
  <div class="quarry" role="group" aria-label="Tap rocks to mine iron">
  ${[0,1,2].map(i=>btn('strike:'+i,icon('pick'),'vein','aria-label="Mine rock '+(i+1)+'" id="rock'+i+'"')).join('')}</div>
- <div id="oreInfo"></div>
+ ${rankCard('mine')}<div id="oreInfo"></div>
  <div class="stack" id="forgeActions"></div>${stockFooter('forest')}`)
  orePanel()
 }
 function orePanel(){
  if(dialogKind!=='mine')return
- const a=s.trade,l=lvl(s),amount=Math.min(forgeLimit(s),a.ore),need=needOre(),queued=queuedNails(a)
+ const a=s.trade,amount=Math.min(forgeLimit(s),a.ore),need=needOre(),queued=queuedNails(a)
+ const vein=showRank('mine')
+ document.querySelector('.quarry').style.setProperty('--mineral',vein.material.tint)
  const missing=need-a.ore
  const line=missing>0?'Tap the rocks for '+missing+' more piece'+(missing===1?'':'s')+' of ore.':
   need>0?'You have enough ore for the deck.':'Tap the rocks to stockpile ore.'
- const note=(a.owned.pick?'Steel pickaxe · 2 ore per tap':'Pickaxe · 1 ore per tap')+' · 10 nails per ore'
+ const note=(a.owned.pick?'Steel pickaxe':'Pickaxe')+' · '+oreYield(s)+' ore per tap · 10 nails per ore'
  put($('oreInfo'),'<b>'+line+'</b><div class="note">'+note+'</div>')
  const status=a.forge?'<div class="batch">Forging '+fmt(a.forge.qty)+' nails · '+countDown(a.forge.end)+(queued?' · '+fmt(queued)+' queued':'')+'</div>':''
  const order=a.parcel?'<div class="note">20 nails on the way · '+countDown(a.parcel.end)+'</div>':''
- const label=(a.forge?'Queue ':'Make ')+(amount?10*amount:10)+' nails · '+spanTime(l.forge)
+ const label=(a.forge?'Queue ':'Make ')+(amount?10*amount:10)+' nails · '+spanTime(forgeSeconds(s))
  put($('forgeActions'),btn('forge',icon('nail')+label,'btn gold',!amount?'disabled':'')+status+order)
  stockTotals()
 }
