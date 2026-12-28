@@ -29,7 +29,7 @@ function weekly(w=weekOf()){
 const labels={path:'Clear walkway',glass:'Glass rail',dark:'Walnut or composite',cable:'Cable rail',split:'Split level',border:'Picture frame',diamond:'Diamond inlay',seats4:'4 seats',seats8:'8 seats',seats10:'10 seats',composite:'Composite boards',...Object.fromEntries(Object.entries(items).map(([k,v])=>[k,v[0]]))}
 const hints={path:'Drag furniture away from the walkway or move the steps in Shape.',glass:'Pick Glass in Rails.',cable:'Pick Cable in Rails.',split:'Pick Split level in Shape.',dark:'Choose Walnut or Composite in Boards.',composite:'Pick Composite in Boards.',border:'Select Border in Boards.',diamond:'Select Diamond in Boards.',area:'Increase width or depth in Shape.',budget:'Try a smaller deck or use less expensive finishes.',overlap:'Drag the highlighted furniture apart.'}
 function fresh(name='My crew'){
- return {name,coins:2450,boards:0,logs:0,trees:[0,0,0,0,0,0],mill:null,done:[],drafts:{},free:[],week:{},votes:{},up:{saw:0,truck:0,crew:0},gifts:[]}
+ return {name,coins:0,boards:0,logs:0,trees:[0,0,0,0,0,0],mill:null,done:[],drafts:{},free:[],week:{},votes:{},up:{saw:0,truck:0,crew:0},gifts:[]}
 }
 function startPlan(job){
  const [w,d]=job.size
@@ -116,12 +116,4 @@ function readyPlan(j){
  const p={...startPlan(j),...details,things:{}}
  for(const k of add)p.things[k]=items[k][3]?items[k].slice(-2):[0,0]
  return settle(p)
-}
-function boardsPerTree(player){
- return 3*(8+4*player.up.saw)
-}
-function cutPine(player){
- const gain=boardsPerTree(player)
- player.boards+=gain
- return gain
 }

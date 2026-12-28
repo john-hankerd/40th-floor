@@ -1,6 +1,9 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const paths={
+ pick:'M3 21L16 5l2 2L6 22z M5 3Q18 0 22 17L17 10 10 5z',
+ chain:'M9 11L19 2Q24 1 22 6L13 15 M4 10h5l6 6-4 5H3L1 17z M7 10L8 6L12 9 M5 15h3 M6 18h3 M14 6l3 3',
+ nail:'M2 7h10 M5 7l2 15 2-15 M12 2h10 M15 2l2 16 2-16',
  axe:'M3 21L15 5l2 1L5 22z M11 3l3-2 7 6 2 6-7 3-1-5-7-5z',
  hammer:'M4 4l7-1 5 4 2-1 3 3-5 5-3-3 1-2-3-3-7 1z M11 8L2 18l3 3 9-10',
  menu:'M4 6H20 M4 12H20 M4 18H20',
@@ -46,6 +49,7 @@ const SAVE='premier.horseshoe.v1'
 let storeOK=true,db
 try{db=JSON.parse(localStorage.getItem(SAVE))}catch{}
 if(!db?.profiles?.length)db={profiles:[fresh()],index:0,sound:true}
+for(const p of db.profiles)crewSetup(p)
 let s=db.profiles[db.index]
 let screen='map',mode='',job,plan,tab='',sub='',undo=[],night=false,compare=false,walk=false,drag=null,metrics,building=false,lock=false,dialogKind='',savedRec=null,revision=0
 const tall=matchMedia('(max-aspect-ratio:9/10)'),reduced=matchMedia('(prefers-reduced-motion:reduce)')
@@ -77,16 +81,17 @@ $('modal').onclick=e=>{if(e.target===$('modal'))closeBox()}
 function hud(){
  const free=mode==='free'||mode==='week'
  $('top').innerHTML=btn(screen==='map'?'menu':'map','<img src="art/mark.webp" alt="Premier Deck Builders LLC">','mark','aria-label="'+(screen==='map'?'Game menu':'Return to lake')+'"')+
- `<div class="group"><div class="stats">${btn(free?'brief':'mill',icon('wood')+'<span id="stock">'+(free?'∞':s.boards)+'</span><span class="wordboards">boards</span>','','aria-label="'+(free?'Design rules':'Boards and sawmill')+'"')}${btn(free?'brief':'workshop',icon('coin')+(mode==='free'?'∞':fmt(mode==='week'?job.budget:s.coins)),'','aria-label="'+(free?'Design rules':'Coins and workshop')+'"')}</div>${screen==='map'?round('menu','menu','Game menu'):round('map','more','Return to lake')}</div>`
+ `<div class="group"><div class="stats">${btn(free?'brief':'map',icon('wood')+'<span id="stock">'+(free?'∞':s.boards)+'</span><span class="wordboards">boards</span>','','aria-label="'+(free?'Design rules':'Gather supplies')+'"')}${btn(free?'brief':'workshop',icon('coin')+(mode==='free'?'∞':fmt(mode==='week'?job.budget:s.coins)),'','aria-label="'+(free?'Design rules':'Coins and supply shop')+'"')}</div>${screen==='map'?round('menu','menu','Game menu'):round('map','more','Return to lake')}</div>`
 }
 function showMap(){
+ crewSetup(s)
  if(building)return
  closeBox();revision++;screen='map';mode='';job=plan=drag=null;walk=false
  document.body.className='';$('map').hidden=false;$('designer').hidden=true;$('message').textContent=''
  hud();paintMap()
 }
 function paintMap(){
- task=planTask();turn=0
+ task=planTask()
  const t=tall.matches,n=s.done.length,next=n<9,idx=n%4
  const xy=t?[[75,30],[32,25],[20,17],[13,10]]:[[67.5,29],[41,24],[25,21],[18,16]]
  let [x,y]=xy[idx];if(!t&&idx===3){x=20;y=19}
@@ -101,7 +106,7 @@ function paintMap(){
   return btn('see:'+i,icon('star'),'glass ribbon',`style="left:${xx+shift-2}%;top:${yy+3+(i>=4?3:0)}%" title="${jobs[i].name}" aria-label="View ${jobs[i].name}"`)
  }).join('')
  let pin=`<span class="drop"><svg viewBox="0 0 44 62" aria-hidden="true"><defs><linearGradient id="pinfill" x2=".3" y2="1"><stop stop-color="#fcbe2d"/><stop offset="1" stop-color="#b26100"/></linearGradient></defs><path d="M22 60C19 44 1 35 1 22a21 21 0 0 1 42 0C43 36 26 44 22 60Z" fill="url(#pinfill)" stroke="#fff5bc" stroke-width="2"/><circle cx="22" cy="22" r="17.5" fill="#855409"/></svg>${icon('hammer')}</span><span class="glass">Deck</span>`
- $('places').innerHTML=shine+markers+
+ $('places').innerHTML=shine+markers+stations()+
  (next?`<svg id="sel" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${outline}" transform="translate(${x-cx},${y-cy})" vector-effect="non-scaling-stroke"/></svg>`+btn('chop',pin,'jobpin',`id="sitepin" style="top:${y}%;left:${x}%"`)+stand():
  '<div class="lumber glass">'+btn('portfolio','My decks','btn')+btn('newlake','Play again','big gold')+'</div>')
  if(next){
@@ -113,10 +118,11 @@ function paintMap(){
 tall.addEventListener('change',()=>{if(screen==='map')paintMap()})
 function menu(){
  popup('menu','Premier Deck Builders','Horseshoe Lake',`<div class="choices">
- ${choice('map','axe','Back to the lake','Cut trees and build decks')}
- ${s.done.length<9?choice('visit','hammer',s.drafts[s.done.length]?'Continue my design':'Design this deck myself',jobs[s.done.length].name):''}
- ${choice('workshop','tools','Workshop','Upgrade the sawmill for more boards per tree')}
- ${choice('mill','saw','Sawmill','Manage logs and extra supplies')}
+ ${choice('map','axe','Back to the lake','Gather supplies and build decks')}
+ ${s.trade.work?choice('jobsite','hammer','Current build',s.trade.work.rec.name):s.done.length<9?choice('visit','hammer',s.drafts[s.done.length]?'Continue my design':'Design this deck myself',jobs[s.done.length].name):''}
+ ${choice('workshop','tools','Supply shop','Buy nails, tools and a sawmill')}
+ ${choice('levels','trophy','Deck jobs','Build times, supplies and level rewards')}
+ ${s.done.length?choice('mine','pick','Iron mine','Mine ore and forge nails'):''}
  ${choice('free','shape','Free build','Unlimited boards, all four yards and every finish')}
  ${choice('portfolio','book','My decks','Revisit your designs and save photos')}
  ${choice('club','trophy','Weekly challenge','Same yard, same budget, local voting')}
@@ -125,87 +131,6 @@ function menu(){
  <div class="duo">${btn('sound',icon('music')+'Sound '+(db.sound?'on':'off'),'btn secondary')}${document.fullscreenEnabled?btn('full',icon('screen')+'Full screen','btn secondary'):''}</div>
  <span class="note">${storeOK?'Progress saves automatically in this browser.':'Storage is unavailable. Keep this tab open to keep playing.'}</span>`)
 }
-function help(){
- popup('help','Horseshoe Lake','How to play',`<p><b>Cut trees.</b> Tap a pine or press Cut tree. The sawmill turns each tree into boards right away. New trees grow on their own.</p>
- <p><b>Build a deck.</b> When the bar fills, tap Build deck. Your crew handles the design and construction. You keep the profit and any extra wood.</p>
- <p><b>Keep building.</b> Tap Next deck to tackle a bigger job. Finish all nine to reach the lodge. Spend coins in the workshop to get more boards per tree.</p>
- <p><b>Want to design?</b> Pick “Design this deck myself” from the menu, or use Free build with unlimited supplies.</p>
- <p class="note">Dimensions and costs are for gameplay. The designer is not a construction estimator.</p>${btn('menu','Game menu','btn secondary')}`)
-}
-
-const grown=x=>x>=0&&x<=Date.now(),seconds=x=>Math.max(0,Math.ceil((x-Date.now())/1000))
-const batch=()=>Math.min(s.logs,3+3*s.up.truck)* (8+4*s.up.saw)
-function mill(){
- const need=screen==='map'?Math.max(0,(task?.need||0)-s.boards):Math.max(0,metrics.boards-s.boards)
- const qty=batch(),dur=Math.max(2,5-s.up.saw)
- const trees=s.trees.map((t,i)=>btn('tree:'+i,icon(t===-1?'extras':'tree')+'<span>'+(t===-1?'Plant':grown(t)?'Cut':seconds(t)+'s')+'</span>','tree '+(t===-1?'plant':grown(t)?'':'growing'),`id="tree${i}" aria-label="${t===-1?'Plant':grown(t)?'Harvest':'Growing'} tree ${i+1}" ${t>Date.now()?'disabled':''}`)).join('')
- popup('mill','Horseshoe Lake','Sawmill',`${kpis([[s.logs,'Logs'],[s.boards,'Boards'],[fmt(s.coins),'Coins']])}
- ${s.mill?`<b id="mstatus">Cutting ${s.mill.qty} boards · ${seconds(s.mill.end)}s</b><div class="bar"><i id="mbar" style="width:0"></i></div>`:qty?btn('cut',icon('saw')+'Mill '+qty+' boards · '+dur+'s','btn gold'):'<div class="info">Cut a tree to restock the mill.</div>'}
- <div><div class="row"><b>Woodlot</b><span class="note">3 logs per tree</span></div><div class="woodlot">${trees}</div></div>
- <div class="duo">${btn('harvest','Cut mature trees','btn secondary slim',s.trees.some(grown)?'':'disabled')}${btn('replant','Replant stumps','btn secondary slim',s.trees.includes(-1)?'':'disabled')}</div>
- <div class="row"><span>Express delivery<small>${Math.max(24,need)} boards for ${Math.max(24,need)*4} coins</small></span>${btn('buy:'+Math.max(24,need),'Buy now','btn slim',s.coins>=Math.max(24,need)*4?'':'disabled')}</div>
- ${btn('close',screen==='map'?'Back to lake':'Back to deck','btn secondary')}`,'mill')
-}
-const upgrades={saw:['Sawmill','boards per tree',[24,36,48,60],400],truck:['Delivery truck','logs per batch',[3,6,9,12],310],crew:['Build crew','extra coins per job',[0,75,150,225],495]}
-function workshop(){
- let n=s.done.length
- popup('workshop',esc(s.name)+' · '+fmt(s.coins)+' coins','Workshop',
- `<div class="list">${Object.entries(upgrades).map(([k,[title,desc,values,price]])=>{
- const lv=s.up[k],cost=price*(lv+1)
- return `<div class="row"><span><strong>${title} · Lv ${lv+1}</strong><small>${values[lv]} ${desc}${lv<3?' · Next '+values[lv+1]:''}</small></span>${btn('upgrade:'+k,lv===3?'Max':icon('coin')+fmt(cost),'btn slim secondary',lv===3||s.coins<cost?'disabled':'')}</div>`
- }).join('')}</div><div class="list"><h3>Design unlocks</h3>
- ${goal('Step lights after 1 job',n>=1)}${goal('Composite boards after 2 jobs',n>=2)}${goal('Tiki bar after 3 jobs',n>=3)}${goal('Pergola after 4 jobs',n>=4)}${goal('Outdoor kitchen after 5 jobs',n>=5)}</div>
- <div class="row"><span>Sell extra wood<small>24 boards for 72 coins</small></span>${btn('sell','Sell boards','btn slim',s.boards>=24?'':'disabled')}</div>
- ${btn('free','Try everything in Free build','btn secondary')}`)
-}
-function tick(){
- let change=false
- for(const person of db.profiles){
-   const qty=person.mill?.qty
-   if(settleMill(person)){
-    if(person===s)refreshTask()
-    change=true
-    if(person===s){
-     if($('stock')&&!['free','week'].includes(mode))$('stock').textContent=s.boards
-     if(dialogKind==='mill')mill()
-     else if(dialogKind==='review')review()
-     else if(!dialogKind&&!building)tell(qty+' boards delivered')
-     if(screen==='edit')updateInfo()
-    }
-   }
- }
- if(change)save()
- if($('sawname'))$('sawname').textContent=s.mill?'Sawing · '+seconds(s.mill.end)+'s':'Sawmill'
- if(dialogKind!=='mill')return
- if(s.mill&&$('mbar')){
-  $('mbar').style.width=clamp(100*(Date.now()-s.mill.start)/(s.mill.end-s.mill.start),0,100)+'%'
-  $('mstatus').textContent='Cutting '+s.mill.qty+' boards · '+seconds(s.mill.end)+'s'
- }
- for(let [i,t]of s.trees.entries())if(t>0){
-   if(grown(t)){s.trees[i]=0;mill()}else if($('tree'+i))$('tree'+i).lastElementChild.textContent=seconds(t)+'s'
- }
-}
-function woodAction(a,v){
- let k=+v,now=Date.now()
- if(a==='cut'&&!s.mill&&batch()){
-   s.mill={qty:batch(),start:now,end:now+1000*(5-s.up.saw)}
-   s.logs-=Math.min(s.logs,3+3*s.up.truck)
- }
- if(a==='buy'&&s.coins>=k*4){s.coins-=k*4;s.boards+=k}
- if(a==='sell'&&s.boards>=24){s.boards-=24;s.coins+=72}
- if(['tree','replant','harvest'].includes(a))s.trees=s.trees.map((t,i)=>{
-  if(a==='tree'&&i!==k)return t
-  if(t===-1&&a!=='harvest')return now+15000
-  if(grown(t)&&a!=='replant'){s.logs+=3;return -1}
-  return t
- })
- if(a==='upgrade'){
-  let cost=upgrades[v][3]*(s.up[v]+1)
-  if(s.coins>=cost&&s.up[v]<3){s.coins-=cost;s.up[v]++}
- }
- hit(true);save();hud();refreshTask();if(screen==='edit')updateInfo()
- if(['sell','upgrade'].includes(a))workshop();else mill()
-}
 function brief(b=job){
  const free=b.id==='free'
  popup('brief',free?'Creative mode':b.owner,b.name,`<p class="brief">${free?b.brief:'“'+b.brief+'”'}</p>
@@ -213,7 +138,7 @@ function brief(b=job){
  ${!free?'<div class="list">'+b.need.map(k=>goal(labels[k],screen!=='map'&&metrics?.goals.some(g=>g[0]===k&&g[2]))).join('')+'<div class="note">Bonus star · '+b.bonus.map(k=>labels[k]).join(' or ')+'</div></div>':''}
  ${b.id===0?'<div class="info">Your starter plan uses 72 boards. Cut trees on the map to get more boards.</div>':''}
  ${screen==='map'?btn('start',s.drafts[b.id]?'Continue design':'Design deck','btn gold'):btn('close','Keep designing','btn gold')}
- ${b.id===0&&s.boards<72?btn('mill','Go to sawmill','btn secondary'):''}`,yards[b.yard])
+ ${b.id===0&&s.boards<72?btn('map','Gather boards','btn secondary'):''}`,yards[b.yard])
 }
 function liveList(){
  if(!plan||!metrics||screen==='album'||screen==='building')return
@@ -284,7 +209,7 @@ function tools(){
  $('tools').innerHTML=(body?`<div class="toolbox">${menu}<div class="tray glass">${body}</div></div>`:'')+`<div class="bardock">${['Shape','Boards','Rails','Extras','Preview'].map(k=>btn(k==='Preview'?'preview':'tab:'+k,icon(k.toLowerCase())+k,'tab '+(k==='Preview'?'gold':k===tab||(!tab&&k==='Shape')?'on':''))).join('')}</div>`
  let tray=document.querySelector('.tray');if(tray&&old){tray.scrollLeft=pos[0];tray.scrollTop=pos[1]}
  $('designer').classList.toggle('expanded',!!body);$('stage').className=menu?'withtray twotray':body?'withtray':''
- $('utilities').innerHTML=round('undo','undo','Undo',!undo.length)+round('night',night?'sun':'moon',night?'Daylight':'Evening lights')+round('mill','saw','Sawmill').repeat(mode==='job'?1:0)
+ $('utilities').innerHTML=round('undo','undo','Undo',!undo.length)+round('night',night?'sun':'moon',night?'Daylight':'Evening lights')+round('map','axe','Gather supplies').repeat(mode==='job'?1:0)
 }
 
 function resizePart(p,key,delta){
@@ -358,6 +283,7 @@ function previewUI(){
  btn('edit','Edit','btn secondary')+btn('walk',icon('path')+(walk?'Hide route':'Walkway'),'btn')+btn('review',mode==='free'?'Save design':mode==='week'?'Enter':'Review job','btn gold')
  $('tools').innerHTML=`<div class="reviewhud glass">${rec?'':'<b>'+caption+'</b>'}<div class="duo">${actions}</div></div>`
  if(rec&&winRecord===savedRec)showWin(savedRec)
+ else if(rec&&s.done.includes(savedRec))$('utilities').innerHTML+=round('furnish:'+savedRec.id,'extras','Furnish this deck')
  $('route').getContext('2d').clearRect(0,0,1672,941)
 }
 function routeLoop(t){
@@ -373,30 +299,24 @@ function review(){
  if(screen!=='preview')return
  if(mode==='free')return finish()
  metrics=evaluate(plan,job,s.up.crew)
- const r=metrics,short=mode==='job'?r.boards-s.boards:0,low=mode==='job'&&s.coins<r.cost
+ const r=metrics,short=mode==='job'?r.boards-s.boards:0,low=mode==='job'&&s.trade.nails<lvl(s).nails
  const off=r.goals.filter(g=>!g[2]),warning=off.length?hints[off[0][0]]||'Choose '+off[0][1]+' in Extras, then drag it into position.':''
- const action=off.length?btn('adjust:'+off[0][0],'Adjust design','btn gold'):short>0?btn('mill',icon('saw')+'Get '+short+' more boards','btn gold'):low?btn('workshop','Sell boards at workshop','btn gold'):btn('build',icon('hammer')+(mode==='week'?'Enter challenge':'Build deck'),'btn gold')
+ const action=off.length?btn('adjust:'+off[0][0],'Adjust design','btn gold'):short>0?btn('map',icon('axe')+'Get '+short+' more boards','btn gold'):low?btn('map','Get more nails','btn gold'):btn('build',icon('hammer')+(mode==='week'?'Enter challenge':'Build deck'),'btn gold')
  popup('review',job.owner,job.name,`<div class="list">${r.goals.map(g=>goal(g[1],g[2])).join('')}${goal('Bonus · '+job.bonus.map(k=>labels[k]).join(' or '),r.bonus)}</div>
- ${mode==='job'?kpis([[r.boards+' / '+s.boards,'Boards'],[fmt(r.pay),'Payment'],['+'+fmt(r.pay-r.cost),'Job profit']]):''}
- ${off.length?'<div class="info">'+warning+'</div>':low?'<div class="info">Sell spare boards or reduce your building cost.</div>':short>0?'<div class="info">Use the sawmill or order an express delivery.</div>':''}
+ ${mode==='job'?kpis([[r.boards+' / '+s.boards,'Boards'],[fmt(r.pay),'Payment'],[lvl(s).nails+' · '+spanTime(buildingTime(s)),'Nails · Time']]):''}
+ ${off.length?'<div class="info">'+warning+'</div>':low?'<div class="info">You need more nails. Your design is saved in the game menu.</div>':short>0?'<div class="info">Cut more trees. Your design is saved in the game menu.</div>':''}
  <div class="stack">${action}${btn('edit','Back to design','btn secondary')}</div>`)
 }
-function finish(automatic=false){
+function finish(){
  if(screen!=='preview'||building)return
  let r=evaluate(plan,job,s.up.crew)
  if(mode!=='free'&&!r.valid)return review()
- if(mode==='job'&&(job.id!==s.done.length||s.boards<r.boards||(!automatic&&s.coins<r.cost)))return review()
- const rec={plan:copy(plan),name:mode==='free'?'My design '+(s.free.length+1):job.name,id:job.id,night,area:r.area,stars:mode==='free'?0:r.stars,cost:r.cost,boards:r.boards,pay:r.pay}
  if(mode==='job'){
-  if(automatic){
-   const old=s.drafts[job.id]
-   if(old&&JSON.stringify(old)!==JSON.stringify(startPlan(job))){
-    const prior=evaluate(old,job)
-    s.free.unshift({name:job.name+' draft',plan:copy(old),id:'free',night:false,area:prior.area,stars:0,boards:prior.boards,pay:0,cost:prior.cost})
-   }
-  }
-  s.coins+=r.pay-r.cost;s.boards-=r.boards;s.done.push(rec)
- }else if(mode==='week'){
+   if(beginDeck(s,plan,false,night,Date.now())){save();jobsite();return}
+   return review()
+ }
+ const rec={plan:copy(plan),name:mode==='free'?'My design '+(s.free.length+1):job.name,id:job.id,night,area:r.area,stars:mode==='free'?0:r.stars,cost:r.cost,boards:r.boards,pay:r.pay}
+ if(mode==='week'){
   for(let player of db.profiles)if(player.votes[job.id]===db.index)delete player.votes[job.id]
   s.week[job.id]=rec
  }else s.free.unshift(rec)
@@ -417,8 +337,7 @@ function finish(automatic=false){
   else{
    building=false;stageLabel.hidden=true
    let completedMode=mode
-   preview(rec,automatic)
-   if(automatic)return
+   preview(rec)
    setTimeout(()=>{if(screen==='album'&&savedRec===rec&&!dialogKind)celebrate(rec,completedMode)},580)
   }
  }
@@ -500,7 +419,7 @@ function act(a,v,x,e){
   if(s.done.length!==9)break
   let num=db.profiles.length+1
   while(db.profiles.some(p=>p.name==='Crew '+num))num++
-  db.profiles.push(fresh('Crew '+num));s=db.profiles[db.index=db.profiles.length-1];save();showMap();tell('New crew started. Your last lake is saved under Crews.');break
+  db.profiles.push(fresh('Crew '+num));s=db.profiles[db.index=db.profiles.length-1];showMap();save();tell('New crew started. Your last lake is saved under Crews.');break
  }
  case 'close':closeBox();break
  case 'map':showMap();break
@@ -528,7 +447,18 @@ function act(a,v,x,e){
  }
  case 'workshop':workshop();break
  case 'mill':mill();break
- case 'tree':case 'buy':case 'sell':case 'upgrade':case 'harvest':case 'cut':case 'replant':woodAction(a,v);break
+ case 'plant':plantPlot(v);break
+ case 'plantAll':plantPlot();break
+ case 'mine':mine();break
+ case 'strike':strike(+v);break
+ case 'forge':forge();break
+ case 'levels':levels();break
+ case 'order':order(v);break
+ case 'takeStock':takeStock();break
+ case 'jobsite':jobsite();break
+ case 'claim':claimJob();break
+ case 'furnish':furniture(+v);break
+ case 'outfit':install(+v,x);break
  case 'sound':db.sound=!db.sound;save();menu();break
  case 'full':closeBox();(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>tell('Full screen unavailable in this browser.'));break
  case 'portfolio':portfolio();break
@@ -567,7 +497,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]')
  if(!b||b.disabled||building)return
  let [a,v,x]=b.dataset.a.split(':')
- if(a!=='size'&&a!=='chop')hit();act(a,v,x,e)
+ if(a!=='size'&&a!=='chop'&&a!=='strike')hit();act(a,v,x,e)
 })
 document.addEventListener('keydown',e=>{
  if(building||dialogKind)return
@@ -580,7 +510,40 @@ document.addEventListener('keydown',e=>{
  if(screen==='edit'&&(e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();act('undo')}
  if(e.target.dataset.h&&e.key.startsWith('Arrow')){e.preventDefault();act(['ArrowUp','ArrowRight'].includes(e.key)?'more':'less',e.target.dataset.h)}
 })
-showMap();save();tick();setInterval(tick,350)
+window.addEventListener('pageshow',()=>tick())
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()})
+window.addEventListener('storage',e=>{
+ if(e.key!==SAVE||!e.newValue||building)return
+ let latest
+ try{
+  if(localStorage.getItem(SAVE)!==e.newValue)return
+  latest=JSON.parse(e.newValue)
+ }catch{return}
+ if(!latest?.profiles?.[latest.index])return
+ for(const profile of latest.profiles)crewSetup(profile)
+ const sameJob=latest.index===db.index&&s.done.length===latest.profiles[latest.index].done.length
+ const albumIndex=s.done.indexOf(savedRec)
+ db=latest;s=db.profiles[db.index]
+ if(!sameJob)showMap()
+ else{
+  if(screen==='album'&&albumIndex>=0){
+   if(winRecord===savedRec)winRecord=s.done[albumIndex]
+   metrics=savedRec=s.done[albumIndex]
+   plan=copy(savedRec.plan);night=savedRec.night;previewUI()
+  }
+  if(screen==='site'&&!s.trade.work)showMap()
+  if(screen==='map'||screen==='edit')hud()
+  if(screen==='map'&&dialogKind==='menu')menu()
+  if(dialogKind==='workshop')workshop()
+  else if(dialogKind==='mine')orePanel()
+  else if(dialogKind==='mill')mill()
+  else if(dialogKind==='furnish')furniture(decorIndex)
+  else if(dialogKind==='review')review()
+  else if(dialogKind==='portfolio')portfolio()
+ }
+ tick()
+})
+showMap();save();tick();setInterval(tick,400)
 if(!storeOK)tell('Storage unavailable. Keep this tab open to keep playing.',5500)
 
 

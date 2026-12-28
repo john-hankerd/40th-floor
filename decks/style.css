@@ -335,3 +335,106 @@ body:has(#map:not([hidden])) .stats button+button:before{display:none}
  body.showcase #deck,body.showcase #route{height:79vw;width:108%;left:-4%;box-shadow:0 0 30px #0a170a42}
  body.showcase #buildStatus{bottom:calc(var(--safe) + 15px)}
 }
+
+/* The work yard */
+#places #tradeShop{left:84%;top:64%}
+#places #tradeMine{left:13%;top:39%}
+#places #tradeMill{left:15%;top:66%}
+#places .pin{font-size:clamp(16px,1.35vw,24px);z-index:2;min-height:43px}
+#sitepin .glass{font-size:.94em}
+#stand{height:39%;bottom:calc(var(--safe) + clamp(105px,8.8vw,152px))}
+.pine.bare:not(.felled) canvas{visibility:hidden}
+.pine.bare:not(.felled) .axe,.pine.growing .axe{border-radius:1.25em;display:flex;justify-content:center;align-items:center;gap:4px;padding:5px 10px;min-height:38px;height:auto;width:max-content;font-size:clamp(14px,1.15vw,20px)}
+.pine.growing .axe{background:var(--ever);color:#fcf0bd;border:1px solid #ffe592;font-variant-numeric:tabular-nums;box-shadow:var(--shadow)}
+.pine.bare .axe svg{fill:#649749}
+.pine.bare .stump,.pine.growing .stump{bottom:11%}
+.pine.growing .stump{display:none}
+.pine.growing canvas{transform:scale(var(--growth));transition:transform .5s ease;animation:none}
+.pine.notched .axe{background:#ffce45}
+.pine.swing canvas{animation:swing .32s ease-out}
+@keyframes swing{0%{transform:rotate(0)}30%{transform:rotate(6deg)}62%{transform:rotate(-4deg)}100%{transform:none}}
+#stand .boardGain{white-space:nowrap}
+#stand .pine.felled{pointer-events:none}
+#stand .pine.felled canvas{animation:fell .53s ease-in forwards}
+.lumber{width:min(36em,95vw);gap:1em}
+.goalLine,.materials{display:flex;justify-content:space-between;align-items:center;gap:.7em}
+.goalLine{flex-wrap:wrap;row-gap:0}
+.goalLine span:empty{display:none}
+.goalLine span{white-space:nowrap;color:#ffe49b;font-weight:700}
+.materials{font-variant-numeric:tabular-nums;color:#f7f9eb;margin-top:3px;font-size:.9em}
+.materials span{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.materials svg{height:1.39em;width:1.43em;color:#c8def5}
+.materials .gathered{color:#b9f3bf}
+.lumber .big{min-height:3em}
+#workpanel .meter,.lumber .meter{height:.6em;margin-top:.36em}
+#workpanel>div:first-child{flex:1}
+#workpanel{width:min(30em,94vw)}
+#workpanel .big{min-width:6em}
+#workpanel strong{white-space:nowrap}
+#workpanel span{font-variant-numeric:tabular-nums}
+.reward{width:min(32em,94vw)}
+.reward .duo{flex-wrap:nowrap}
+#mainAct[data-a=claim]{animation:finished 1.4s ease-in-out infinite}
+#modal .gear>svg{color:#23724e;width:25px;height:25px}
+.gear>span:first-of-type{flex:1}
+.gear b,.countdown{white-space:nowrap}
+.countdown{font-weight:700;font-variant-numeric:tabular-nums;color:#715107}
+.levelrow{display:flex;align-items:center;gap:10px;padding:10px 8px;border-radius:12px;font-size:15px;border-bottom:1px solid #ece7d7}
+.levelrow span{flex:1}.levelrow b:first-child{display:grid;place-items:center;border-radius:50%;width:29px;height:29px;background:#0b452c;color:white}
+.levelrow.today{background:#fff2ae}
+.levelrow small{display:block;font-size:14px;color:#395445}
+.quarry{position:relative;display:flex;align-items:center;justify-content:space-around;aspect-ratio:16/9;background:#704831 url(art/mine.webp) 50% 55%/cover;border-radius:16px;box-shadow:inset 0 -15px 30px #0005}
+.vein{width:32%;height:52%;position:relative;top:14%;border-radius:50%}
+.vein>svg{fill:#c97c28;color:#172e22;background:#ffe898ed;border:2px solid #fff6c8;width:44px;height:44px;border-radius:50%;padding:8px;box-shadow:0 0 0 2px #3b2616,0 0 14px #ffd358}
+.vein.crack>svg{animation:crack .28s ease-out}
+@keyframes crack{0%{transform:rotate(-65deg) scale(1.12)}45%{transform:rotate(10deg) scale(.81)}}
+.vein .boardGain{bottom:73%;font-size:18px}
+#oreInfo{display:grid;gap:5px}
+#oreInfo b{color:#144c34}
+@media(max-aspect-ratio:9/10),(max-width:620px){
+ #places #tradeMine{left:18%;top:40%}
+ #places #tradeShop{left:80%;top:59%}
+ #places #tradeMill{left:20%;top:58%}
+ #places .pin{min-height:40px;font-size:15px;padding:.45em .74em}
+ #stand{width:min(97vw,70vh);height:min(58vw,29vh);bottom:calc(var(--safe) + 107px)}
+ .lumber{gap:.7em;padding:.72em .65em .7em .8em}
+ .lumber .big{min-width:7.25em;padding:.55em .64em;min-height:3.28em;font-size:clamp(16px,4.35vw,21px)}
+ .materials{gap:5px;font-size:14px}
+ .goalLine{font-size:15px;gap:.24em}
+ .goalLine span{margin:0;font-size:13px}
+ .reward{padding:.7em .85em;gap:.72em;flex-direction:column;text-align:center}
+ .reward>div:first-child{display:flex;justify-content:space-between;width:100%;align-items:center}
+ .reward .duo{width:100%}
+ #designer .reviewtitle{max-width:46vw}
+ .gear small,.levelrow small{font-size:13px}
+ .gear{gap:7px}
+ #workpanel{font-size:14px}
+ #workpanel .big{font-size:15px}
+ #stand .pine.bare .axe{padding:.33em .52em}
+}
+@media(max-width:365px){
+ .lumber .big{font-size:15px;min-width:7em;padding-inline:6px}
+ .materials{font-size:13px}
+ .goalLine b{font-size:14px}
+ .lumber{gap:.54em}
+ .lumber .big svg{width:1.1em}
+ .gear>svg{display:none}
+ .goalLine span{font-size:12px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #stand{height:39%;width:min(64vw,84vh);bottom:calc(var(--safe) + 87px)}
+ #places #tradeMine{left:15%;top:42%}
+ #places #tradeMill{left:15%;top:65%}
+ #places #tradeShop{left:84%;top:61%}
+ #places .pin{font-size:14px;min-height:35px}
+ .lumber{width:min(33em,91vw);font-size:15px;padding:.5em .65em .5em 1em}
+ .lumber .big{min-height:2.6em}
+ .reward{flex-direction:row;font-size:15px}
+ .reward>div:first-child{display:block;width:auto}
+ .reward .duo{width:auto}
+ .materials{margin-top:0}
+ #stand .pine.bare .axe,#stand .pine.growing .axe{font-size:13px;padding:4px 6px;min-height:31px}
+ .quarry{aspect-ratio:auto;height:117px}
+ .vein{top:22%}
+}
+

@@ -40,7 +40,8 @@ function drawPine(n){
  }
  return pineCache[n]=art
 }
-let task=null,turn=0
+
+let task=null,workFrame=-1,decorIndex=0
 function planTask(){
  const j=jobs[s.done.length]
  if(!j)return null
@@ -49,80 +50,178 @@ function planTask(){
 }
 function stand(){
  const pines=[0,1,2].map(i=>btn('chop:'+i,
-  '<span class="stump"></span><canvas width="380" height="640"></canvas><span class="axe">'+icon('axe')+'</span>',
+  '<span class="stump"></span><canvas width="380" height="640"></canvas><span class="axe"></span>',
   'pine','aria-label="Cut tree '+(i+1)+'"')).join('')
  return `<div id="stand">${pines}</div>
  <div class="lumber glass">
-   <div class="woodProgress" aria-live="polite" aria-atomic="true">
-    <div class="goalLine"><b id="direction"></b><span id="amount"></span></div>
-    <div class="meter"><i id="woodFill"></i></div>
-   </div>
-   ${btn('chop','Cut tree','gold big','id="mainAct"')}
+  <div class="woodProgress" aria-live="polite">
+   <div class="goalLine"><b id="direction"></b><span id="amount"></span></div>
+   <div class="materials"><span id="matWood" title="Boards"></span><span id="matNails" title="Nails"></span></div>
+   <div class="meter"><i id="woodFill"></i></div>
+  </div>
+  ${btn('chop','Use axe','gold big','id="mainAct"')}
  </div>`
 }
-function refreshTask(){
- if(screen!=='map'||!task||!$('stand'))return
- let enough=s.boards>=task.need
- const left=Math.ceil((task.need-s.boards)/boardsPerTree(s))
- $('direction').textContent=enough?'Ready to build!':left===1?'1 tree left':left+' trees left'
- $('amount').textContent=s.boards+' / '+task.need+' boards'
- $('woodFill').style.width=Math.min(100,100*s.boards/task.need)+'%'
- let action=enough?'assemble':'chop'
- let b=$('mainAct')
- b.dataset.a=action
- b.innerHTML=icon(enough?'hammer':'axe')+(enough?'Build deck':'Cut tree')
- $('stand').classList.toggle('ready',enough)
- for(let tree of $('stand').children)tree.disabled=enough||tree.classList.contains('felled')
- const site=$('sitepin')
- site.setAttribute('aria-label',enough?'Build at '+task.j.owner:'Cut wood for deck '+(task.j.id+1))
- site.dataset.a=enough?'assemble':'chop'
- site.lastElementChild.textContent=enough?'Build deck':'Deck '+(task.j.id+1)+' of 9'
+function stations(){
+ const l=lvl(s).level
+ return btn('workshop',icon('tools')+'Shop','pin glass','id="tradeShop"')+
+ (l>=2?btn('mine',icon('pick')+'<span>Mine</span>','pin glass','id="tradeMine"'):'')+
+ ((l>=5||s.trade.owned.mill)?btn('mill',icon('saw')+'<span>Sawmill</span>','pin glass','id="tradeMill"'):'')
+}
+const put=(el,code)=>{if(el&&el._paint!==code){el.innerHTML=code;el._paint=code}}
+function refreshTask(now=Date.now()){
+ if(screen!=='map')return
+ const a=s.trade,t=lvl(s),w=a.work
+ if($('tradeMill'))put($('tradeMill').lastElementChild,a.stock?'+'+a.stock+' boards':a.orders.mill?leftAt(a.orders.mill.end,now):'Sawmill')
+ if($('tradeMine'))put($('tradeMine').lastElementChild,a.forge?leftAt(a.forge.end,now):'Mine')
+ if(!task||!$('stand'))return
+ const readyWood=s.boards>=task.need,readyNails=a.nails>=t.nails
+ const mature=v=>v>=0&&v<=now
+ const hasTrees=a.plots.some(mature),hasStumps=a.plots.includes(-1)
+ const waitTo=Math.min(...a.plots.filter(v=>v>now))
+ const readyBuild=!w&&readyWood&&readyNails
+ const done=w&&w.end<=now
+ const tool=a.owned.chain?'chain':'axe'
+ for(let [i,tree] of Array.from($('stand').children).entries()){
+  let end=a.plots[i],badge=tree.querySelector('.axe')
+  let action=end===-1?'plant':end>now?'grow':'cut',isCut=action==='cut'
+  let growth=action==='grow'?clamp((now-a.planted[i])/(end-a.planted[i]),0,1):1
+  tree.classList.toggle('growing',action==='grow')
+  tree.classList.toggle('bare',action==='plant')
+  if(isCut)tree.classList.remove('felled')
+  tree.classList.toggle('notched',isCut&&!!a.hits[i]&&!a.owned.chain)
+  tree.style.setProperty('--growth',(.16+.79*growth).toFixed(2))
+  tree.dataset.a=(action==='plant'?'plant:':'chop:')+i
+  tree.disabled=action==='grow'||tree.classList.contains('felled')||!!done
+  const desc=isCut?(a.owned.chain?'Chainsaw':a.hits[i]?'Finish cutting':'Swing axe at')+' tree '+(i+1):action==='plant'?'Plant tree '+(i+1):'Growing · '+leftAt(end,now)
+  tree.setAttribute('aria-label',desc)
+  put(badge,isCut?icon(tool):action==='plant'?icon('extras')+'Plant':leftAt(end,now))
+ }
+ let action,txt,ic,big,sub
+ const earn=w?fmt(w.rec.pay-w.rec.cost):''
+ const forgeDone=Math.min(a.forge?.end||Infinity,a.parcel?.end||Infinity)
+ let pct=(Math.min(1,s.boards/task.need)+Math.min(1,a.nails/t.nails))/2
+ if(t.level===1)pct=Math.min(1,s.boards/task.need)
+ if(w){
+  pct=clamp((now-w.start)/(w.end-w.start),0,1)
+  big=done?'Complete!':'Building · '+leftAt(w.end,now)
+  sub=done?'+'+earn+' coins':Math.floor(100*pct)+'%'
+  if(done){action='claim';txt='Collect';ic='coin'}
+  else if(hasStumps){action='plantAll';txt='Plant trees';ic='extras'}
+  else {action='jobsite';txt='See build';ic='hammer'}
+ }else{
+  big='Level '+t.level
+  sub=spanTime(buildingTime(s))+' build'
+  if(readyBuild){big='Ready!';action='assemble';txt='Build deck';ic='hammer'}
+  else if(!readyWood&&a.stock){action='takeStock';txt='Get boards';ic='wood'}
+  else if(!readyWood&&hasTrees){
+   action='chop';txt=a.owned.chain?'Chainsaw':a.hits.some(Boolean)?'Cut again':'Swing axe';ic=tool
+  }else if(!readyWood&&hasStumps){
+   action='plantAll';txt='Plant trees';ic='extras';sub=spanTime(t.grow)+' to grow'
+  }else if(!readyNails&&!a.forge&&needOre()>0){
+   const canForge=a.ore>=needOre()
+   action='mine';txt=canForge?'Make nails':'Mine ore';ic=canForge?'nail':'pick'
+  }else if(!readyWood){
+   big='Trees · '+leftAt(waitTo,now);sub=''
+   if(!readyNails&&a.forge){action='mine';txt='View forge';ic='nail'}
+   else{action='levels';txt='Levels';ic='trophy'}
+  }else{
+   big='Nails · '+leftAt(forgeDone,now);sub=''
+   if(hasStumps){action='plantAll';txt='Plant trees';ic='extras'}
+   else{action=a.forge?'mine':'workshop';txt=a.forge?'View forge':'Shop';ic=a.forge?'nail':'tools'}
+  }
+ }
+ put($('direction'),big);put($('amount'),sub)
+ put($('matWood'),icon('wood')+s.boards+(w?' stored':' / '+task.need))
+ put($('matNails'),icon('nail')+a.nails+(w?' spare':' / '+t.nails))
+ $('matWood').classList.toggle('gathered',!w&&readyWood)
+ $('matNails').classList.toggle('gathered',!w&&readyNails)
+ $('woodFill').style.width=100*pct+'%'
+ const b=$('mainAct'),site=$('sitepin')
+ b.dataset.a=action;put(b,icon(ic)+txt)
+ site.dataset.a=done?'claim':w?'jobsite':readyBuild?'assemble':'levels'
+ put(site.lastElementChild,done?'Collect':w?leftAt(w.end,now):readyBuild?'Build deck':'Level '+t.level)
+}
+function chip(tree,text){
+ const x=document.createElement('span')
+ x.className='boardGain';x.innerHTML=text;tree.append(x)
+ setTimeout(()=>x.remove(),850)
 }
 function chopTree(index){
- if(screen!=='map'||!task||s.boards>=task.need)return
- const trees=[...$('stand').children]
- let tree=trees[index]
- if(!tree){
-  let i=[0,1,2].map(k=>(turn+k)%3).find(k=>!trees[k].disabled)
-  if(i===undefined)i=turn
-  tree=trees[i];turn=(i+1)%3
+ if(screen!=='map'||!task)return
+ const now=Date.now(),a=s.trade
+ if(index==null){
+  index=a.hits.findIndex((hit,i)=>hit&&a.plots[i]>=0&&a.plots[i]<=now)
+  if(index<0)index=a.plots.findIndex(t=>t>=0&&t<=now)
  }
- if(tree.classList.contains('felled')){
-  // Even very fast taps on the main button can keep collecting wood.
-  tree.classList.remove('felled');void tree.offsetWidth
+ const tree=$('stand').children[index]
+ if(!tree||tree.disabled)return
+ const gain=fell(s,+index,now)
+ if(gain<0)return
+ hit(true)
+ if(!gain){
+  tree.classList.remove('swing');void tree.offsetWidth;tree.classList.add('swing')
+  chip(tree,'1 / 2')
+ }else{
+  tree.classList.add('felled')
+  chip(tree,icon('wood')+'+'+gain)
+  setTimeout(()=>{if(tree.isConnected){tree.classList.remove('felled','swing');refreshTask()}},560)
  }
- const gain=cutPine(s)
- hit(true);save()
- tree.classList.add('felled')
- const token=tree.tag=performance.now()
- const plus=document.createElement('span')
- plus.className='boardGain';plus.innerHTML=icon('wood')+'+'+gain
- tree.append(plus)
- setTimeout(()=>plus.remove(),900)
- setTimeout(()=>{
-  if(tree.tag!==token||!tree.isConnected||!task||s.boards>=task.need)return
-  tree.classList.remove('felled');tree.disabled=false
- },850)
- if($('stock'))$('stock').textContent=s.boards
- refreshTask()
+ save();refreshTask()
+}
+function plantPlot(i){
+ const now=Date.now()
+ let count=0
+ for(let k=0;k<3;k++)if((i===undefined||k===+i)&&plant(s,k,now))count++
+ if(!count)return refreshTask()
+ save();refreshTask()
+ tell(count+(count===1?' tree planted':' trees planted')+' · '+spanTime(lvl(s).grow)+' to grow',1650)
 }
 function buildForMe(){
- if(building||screen!=='map'||!task||task.j.id!==s.done.length||s.boards<task.need)return
- // No editor or confirmation step. Material costs come out of the payout.
- job=task.j;plan=copy(task.p);metrics=evaluate(plan,job,s.up.crew)
- if(!metrics.valid||metrics.pay<metrics.cost)return
- mode='job';night=job.id===8;screen='preview';savedRec=null;tab='';drag=null
- $('map').hidden=true;$('designer').hidden=false
- $('designer').classList.remove('expanded');$('stage').className=''
- document.body.className='preview showcase';$('message').textContent='';$('handles').innerHTML=''
- finish(true)
+ if(screen!=='map'||!task)return
+ if(beginDeck(s,task.p,true,task.j.id===8,Date.now())){save();jobsite()}else refreshTask()
+}
+function jobsite(){
+ const w=s.trade.work
+ if(!w)return showMap()
+ closeBox();screen='site';mode='job';compare=walk=false;night=w.rec.night;drag=null
+ job=jobs[w.rec.id];plan=w.rec.plan;metrics=w.rec;workFrame=-1
+ $('map').hidden=true;$('designer').hidden=false;$('designer').classList.remove('expanded')
+ $('stage').className='';document.body.className='preview showcase'
+ $('route').getContext('2d').clearRect(0,0,1672,941)
+ $('message').textContent=$('goals').innerHTML=$('handles').innerHTML=$('utilities').innerHTML=''
+ $('buildStatus').hidden=true
+ $('jobinfo').innerHTML='<div class="reviewtitle glass"><b>'+job.name+'</b><small>Level '+(job.id+1)+' · '+w.rec.area+' ft²</small></div>'
+ $('tools').innerHTML='<div class="win glass" id="workpanel"><div><strong id="workCaption"></strong><span id="workTime"></span><div class="meter"><i id="workBar"></i></div></div>'+btn('map','Back to lake','gold big','id="workBtn"')+'</div>'
+ updateSite(Date.now())
+}
+function updateSite(now){
+ let w=s.trade.work
+ if(!w||screen!=='site')return
+ const v=clamp((now-w.start)/(w.end-w.start),0,1),frame=Math.floor(v*48)
+ if(workFrame!==frame){
+  if(workFrame>=0&&frame%6===0)hit(true)
+  workFrame=frame;paint({stage:Math.max(.015,v)})
+ }
+ const done=now>=w.end
+ put($('workCaption'),done?'Deck complete!':v<.2?'Framing':v<.64?'Laying boards':v<.78?'Finishing edges':'Furnishing')
+ put($('workTime'),done?'+'+fmt(w.rec.pay-w.rec.cost)+' coins':leftAt(w.end,now)+' left · '+Math.floor(v*100)+'%')
+ $('workBar').style.width=100*v+'%'
+ const b=$('workBtn')
+ b.dataset.a=done?'claim':'map';put(b,done?'Collect':'Back to lake')
+}
+function claimJob(){
+ const rec=collectDeck(s,Date.now())
+ if(!rec)return
+ save();hit(true);preview(rec,true)
+ if(rec.id<8)tell('Level '+(rec.id+2)+' · '+tiers[rec.id+1].unlock,3500)
 }
 function showWin(rec){
  const final=rec.id===8
- $('tools').innerHTML=`<div class="win glass">
+ $('tools').innerHTML=`<div class="win glass reward">
  <div><strong>${final?'Lake complete!':'Deck complete!'}</strong>
  <span>${rec.area} ft² · ${icon('coin')}+${fmt(rec.pay-rec.cost)}</span></div>
- ${btn(final?'newlake':'map',final?'Play again':'Next deck','gold big')}
+ <div class="duo">${btn('furnish:'+rec.id,'Furnish','btn secondary')}${btn('map',final?'Lake':'Next deck','btn gold')}</div>
  </div>`
 }
 
