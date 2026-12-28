@@ -52,6 +52,7 @@ function rankOf(p,kind){
 const forgeSeconds=p=>Math.round(lvl(p).forge*(1-rankOf(p,'mine').material.faster/100))
 const oreYield=(p,mat=rankOf(p,'mine').material)=>mat.ore*(p.trade.owned.pick?2:1)
 function crewSetup(p,now=Date.now()){
+ setupMarket(p)
  if(p.trade){
   p.trade.wildHits??=[0,0,0]
   p.trade.forgeQueue??=[]
@@ -70,7 +71,8 @@ function crewSetup(p,now=Date.now()){
 function plant(p,i,now){
  const a=p.trade
  if(a.plots[i]!==-1)return false
- a.plots[i]=due(now,lvl(p).grow);a.planted[i]=now;a.hits[i]=0
+ treeKinds(p)[i]=treeChoice(p)
+ a.plots[i]=due(now,plantingTime(p));a.planted[i]=now;a.hits[i]=0
  return true
 }
 function fell(p,i,now){
@@ -78,7 +80,7 @@ function fell(p,i,now){
  if(!(a.plots[i]>=0&&a.plots[i]<=now))return -1
  if(!a.owned.chain&&!a.hits[i]){a.hits[i]=1;return 0}
  a.hits[i]=0;a.plots[i]=-1
- const gain=yieldWood(p);p.boards+=gain;a.totals.forest++;return gain
+ const gain=plantedYield(p,treeKinds(p)[i]);p.boards+=gain;a.totals.forest++;return gain
 }
 // Forest species add to the tool bonuses. Lake pines still produce a full load.
 const forestYield=(p,mat=rankOf(p,'forest').material)=>yieldWood(p)/12+mat.extra
@@ -134,14 +136,16 @@ function planAddition(rec,k){
  }
  return null
 }
-function furnish(p,i,k,now){
+function furnish(p,i,k,now,fromBench=false){
  const a=p.trade,rec=p.done[i]
  if(!rec||a.decor[i]||!extrasShop[k])return false
  const [price,secs]=extrasShop[k]
- if(p.coins<price)return false
+ if(fromBench?!(p.market.goods[k]>0):p.coins<price)return false
  const design=planAddition(rec,k)
  if(!design)return false
- p.coins-=price;a.decor[i]={...timer(now,secs),k,plan:design}
+ if(fromBench)p.market.goods[k]--
+ else p.coins-=price
+ a.decor[i]={...timer(now,secs),k,plan:design}
  return true
 }
 function collectStock(p){
@@ -151,6 +155,7 @@ function collectStock(p){
 }
 function produce(p,now){
  const a=p.trade,news=[]
+ if(finishCrafts(p,now).length)news.push('Collect your goods at the workbench')
  for(const [k,o] of Object.entries(a.orders)){
   if(o.end>now)continue
   if(k==='mill')a.lastRun=o.end

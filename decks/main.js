@@ -1,6 +1,7 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const paths={
+ truck:'M2 5h12v12H2z M14 9h5l3 4v4h-8 M8 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0 M21 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
  lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
  down:'M12 3v17 M5 13l7 7 7-7',
  up:'M12 21V4 M5 11l7-7 7 7',
@@ -72,6 +73,7 @@ function hit(deep=false){
  }catch{}
 }
 function popup(kind,kicker,title,html,picture='',wide=false){
+ if(!['forest','mine','grades','trees'].includes(kind))stockBack=''
  let m=$('modal'),old=dialogKind===kind?m.scrollTop:0
  dialogKind=kind
  m.className=wide?'wide':''
@@ -79,8 +81,8 @@ function popup(kind,kicker,title,html,picture='',wide=false){
  if(!m.open)m.showModal()
  m.scrollTop=old
 }
-function closeBox(){dialogKind='';$('modal').close()}
-$('modal').addEventListener('cancel',()=>dialogKind='')
+function closeBox(){dialogKind='';stockBack='';$('modal').close()}
+$('modal').addEventListener('cancel',()=>{dialogKind='';stockBack=''})
 $('modal').onclick=e=>{if(e.target===$('modal'))closeBox()}
 function hud(){
  const free=mode==='free'||mode==='week'
@@ -97,6 +99,8 @@ function showMap(target='yard'){
 function menu(){
  popup('menu','Premier Deck Builders','Horseshoe Lake',`<div class="choices">
  ${choice('close','more','Back to the map','Scroll up for decks and down for supplies')}
+ ${choice('orders','truck','Lake orders','Load the truck for coins, XP and bonus supplies')}
+ ${choice('bench','hammer','Workbench','Make flower boxes, chairs and picnic tables')}
  ${s.trade.work?choice('jobsite','hammer','Current build',s.trade.work.rec.name):s.done.length<9?choice('visit','hammer',s.drafts[s.done.length]?'Continue my design':'Design this deck myself',jobs[s.done.length].name):''}
  ${choice('workshop','tools','Supply shop','Buy nails, tools and a sawmill')}
  ${choice('levels','trophy','Deck jobs','Build times, supplies and level rewards')}
@@ -433,6 +437,10 @@ function act(a,v,x,e){
    else if(db.profiles[v].week[key]){s.votes[key]=+v;save();club()}break
  }
  case 'workshop':workshop();break
+ case 'shelve':case 'unload':collectAtYard(a);break
+ case 'orders':case 'bench':case 'source':case 'deliver':case 'passOrder':case 'truckPay':
+ case 'craft':case 'takeGoods':case 'trees':case 'plantType':marketAction(a,v,x);break
+ case 'useCraft':install(+v,x,true);break
  case 'mill':mill();break
  case 'plant':plantPlot(v);break
  case 'plantAll':plantPlot();break

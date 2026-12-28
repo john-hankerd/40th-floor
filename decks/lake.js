@@ -35,7 +35,6 @@ function paintMap(target='yard'){
  const glints=Array.from({length:26},(_,i)=>`<i class="shine" style="top:${2+i*13.6%36}%;left:${83+(i*9.9)%16}%;animation-delay:-${i*.37}s"></i>`).join('')
  $('places').innerHTML=glints+jobs.map(lotPin).join('')+stations()+stand()
  $('navigation').innerHTML=mapNav()
- document.querySelectorAll('#stand .pine canvas').forEach((c,i)=>c.getContext('2d').drawImage(drawPine(i),0,0))
  resizeLake()
  if(target==='restore'&&viewAnchor)centerLake(viewAnchor[0],viewAnchor[1],false)
  else navigateLake(target,false)
@@ -131,6 +130,8 @@ function showSupplies(){
  kpis([[fmt(s.boards),'Boards'],[fmt(a.ore),'Ore'],[fmt(a.nails),'Nails']])+
  '<div class="choices">'+choice('forest','tree','Forest',rankOf(s,'forest').material.name+' · '+forestYield(s)+' boards per tree')+
  choice('mine','pick','Mine',rankOf(s,'mine').material.name+' · '+oreYield(s)+' ore per tap')+
+ choice('orders','truck','Lake orders','Send goods for coins, XP and supplies')+
+ choice('bench','hammer','Workbench','Make goods and pick up finished items')+
  choice('workshop','tools','Supply shop','Nails, equipment and furniture')+
  choice('mill','saw','Sawmill',a.owned.mill?a.stock+' boards ready':lvl(s).level<5?'Unlock at deck 5':'Available in the shop')+'</div>'+
  btn('yard','Back to trees','btn gold'))

@@ -54,7 +54,7 @@ function stand(){
   'pine','aria-label="Cut tree '+(i+1)+'"')).join('')+'</div>'
 }
 function stations(){
- return btn('workshop',icon('tools')+'Shop','pin glass','id="tradeShop"')+
+ return yardStation()+btn('bench','<span></span>','pin glass','id="tradeShop" aria-label="Workbench"')+
  btn('mine',icon('pick')+'<span></span>','pin glass','id="tradeMine" aria-label="Mine"')+
  btn('forest',icon('tree')+'<span></span>','pin glass','id="tradeForest" aria-label="Forest"')+
  btn('mill',icon('saw')+'<span></span>','pin glass','id="tradeMill" aria-label="Sawmill"')
@@ -63,6 +63,7 @@ const put=(el,code)=>{if(el&&el._paint!==code){el.innerHTML=code;el._paint=code}
 function refreshTask(now=Date.now()){
  if(screen!=='map')return
  const a=s.trade,t=lvl(s),w=a.work
+ updateYard(now)
  const forestRank=rankOf(s,'forest'),mineRank=rankOf(s,'mine')
  put($('tradeMill').lastElementChild,a.stock?'+'+a.stock+' boards':a.orders.mill?leftAt(a.orders.mill.end,now):'Sawmill'+(t.level<5&&!a.owned.mill?'<small>Deck 5</small>':''))
  put($('tradeMine').lastElementChild,'Mine<small>'+(a.forge?leftAt(a.forge.end,now):'Lv '+mineRank.level+' · '+mineRank.material.name)+'</small>')
@@ -76,6 +77,13 @@ function refreshTask(now=Date.now()){
  const tool=a.owned.chain?'chain':'axe'
  for(let [i,tree] of Array.from($('stand').children).entries()){
   let end=a.plots[i],badge=tree.querySelector('.axe')
+  const kind=treeKinds(s)[i]
+  const canvas=tree.querySelector('canvas')
+  if(+canvas.dataset.species!==kind){
+   canvas.dataset.species=kind
+   const c=canvas.getContext('2d')
+   c.clearRect(0,0,380,640);c.drawImage(drawSpecimen(i,kind+1),0,0)
+  }
   let action=end===-1?'plant':end>now?'grow':'cut',isCut=action==='cut'
   let growth=action==='grow'?clamp((now-a.planted[i])/(end-a.planted[i]),0,1):1
   tree.classList.toggle('growing',action==='grow')
@@ -137,6 +145,7 @@ function chopTree(index){
  }else{
   tree.classList.add('felled')
   chip(tree,icon('wood')+'+'+gain)
+  flyGood('boards',tree,$('matWood'))
   setTimeout(()=>{if(tree.isConnected){tree.classList.remove('felled','swing');refreshTask()}},560)
  }
  save();refreshTask()
@@ -148,7 +157,7 @@ function plantPlot(i){
  for(let k=0;k<3;k++)if((i===undefined||k===+i)&&plant(s,k,now))count++
  if(!count)return refreshTask()
  save();refreshTask()
- tell(count+(count===1?' tree planted':' trees planted')+' · '+spanTime(lvl(s).grow)+' to grow',1650)
+ if(!sweep?.active)tell(resources.forest[treeChoice(s)].name+' planted · '+spanTime(plantingTime(s))+' to grow',1650)
 }
 function buildForMe(){
  if(screen!=='map'||!task)return
@@ -165,7 +174,7 @@ function jobsite(){
  $('message').textContent=$('goals').innerHTML=$('handles').innerHTML=$('utilities').innerHTML=''
  $('buildStatus').hidden=true
  $('jobinfo').innerHTML='<div class="reviewtitle glass"><b>'+job.name+'</b><small>Level '+(job.id+1)+' · '+w.rec.area+' ft²</small></div>'
- $('tools').innerHTML='<div class="workActions">'+btn('forest',icon('tree')+'Cut wood','glass')+btn('mine',icon('pick')+'Mine ore','glass')+'</div>'+
+ $('tools').innerHTML='<div class="workActions">'+btn('forest',icon('tree')+'Cut wood','glass')+btn('mine',icon('pick')+'Mine ore','glass')+btn('orders',goods('truck')+'Orders','glass','id="siteOrders"')+'</div>'+
  '<div class="win glass" id="workpanel"><div><strong id="workCaption"></strong><span id="workTime"></span></div>'+btn('yard','Supplies','gold big','id="workBtn"')+'</div>'
  updateSite(Date.now())
 }

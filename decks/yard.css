@@ -1,0 +1,178 @@
+/* Shared inventory artwork and lakeside controls. */
+.goods{display:inline-block;width:1.62em;aspect-ratio:1;flex:none;vertical-align:middle;background:url(art/goods.webp) 0 0/300% 300% no-repeat;pointer-events:none}
+.g-table,.g-nails,.g-chairs{clip-path:inset(0 3% 0 0)}
+#places #tradeShop{padding:.42em .73em}
+#places #tradeShop span{display:block;text-align:center}
+#tradeShop.collectNow{background:linear-gradient(#ffed9b,#ffbe33);color:#352005;text-shadow:none;border-color:white}
+#tradeShop.collectNow small{color:#57400d}
+#tradeShop.collectNow:after{background:#ffbe33}
+.dock{position:absolute;isolation:isolate;z-index:3;transform:translate(-50%,-50%);top:74.5%;left:50%;display:grid;place-items:center;gap:0;min-width:77px;filter:drop-shadow(1px 4px 4px #0c20197d);font-size:clamp(14px,1.22vw,21px)}
+.dock>.goods:first-child{width:clamp(68px,8.7vw,144px);filter:drop-shadow(0 2px 0 #ffffe3) drop-shadow(0 -1px 0 #fffcdf);margin:-.6em 0 -.8em}
+.dock>span{position:relative;padding:.32em 1em;border:2px solid #fff0b6;border-radius:2em;background:linear-gradient(#ffed88,#ffb21d);box-shadow:inset 0 -2px 0 #d08900,0 2px 1px #4b2602;color:#372509}
+.dock>.goods:last-child,.orderBadge{position:absolute;top:-2px;right:-2px}
+.dock>.goods:last-child{width:2em}
+.orderBadge{font-size:13px;display:grid;place-items:center;background:#bc4422;color:white;border-radius:50%;height:1.9em;width:1.9em;border:2px solid #fff4d6;box-shadow:0 2px 4px #12251466}
+.deliveryTruck{position:absolute;z-index:1;pointer-events:auto;transform:translate(-50%,-50%);filter:drop-shadow(2px 4px 2px #1c1008a8)}
+.deliveryTruck .goods{width:clamp(42px,6vw,108px)}
+.deliveryTruck.westbound .goods{transform:scaleX(-1)}
+.dock.arrived>.goods,.collectNow{animation:pickupPulse 1.5s ease-in-out infinite}
+@keyframes pickupPulse{50%{filter:drop-shadow(0 0 8px #ffed6a);translate:0 -3px}}
+@media(orientation:landscape){
+ .dock{top:max(74%,calc(100% - 69vh),calc(100% - 100vh + 103px))}
+}
+@media(max-height:550px) and (orientation:landscape){
+ .dock{top:max(74%,calc(100% - 70vh),calc(100% - 100vh + 99px))}
+ .dock>.goods:first-child{width:63px}
+}
+@media(max-width:380px){
+ .dock{font-size:13px;min-width:68px}
+ .dock>.goods:first-child{width:58px}
+ #places #tradeShop{font-size:13px}
+}
+#stand,.pine,.grove,.wild,.quarry,.vein{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.pine canvas[data-species="1"]{filter:hue-rotate(32deg) saturate(.82) brightness(1.16) drop-shadow(2px 3px 3px #091f1890)}
+.seedChoice{justify-content:flex-start;background:#f4e9ce;border:1px solid #ebd9b5;padding:7px 9px;min-height:38px;gap:6px;border-radius:12px;font-size:14px}
+.seedChoice svg{color:#28653d;fill:#83ab4b}
+#siteOrders .goods{width:2.1em;margin:-5px 0 -5px -2px}
+@media(max-width:460px){
+ .workActions{width:100%;gap:5px}
+ .workActions .glass{padding:4px 9px;font-size:14px;gap:.25em;white-space:nowrap}
+}
+@media(max-width:350px){
+ .workActions .glass{padding:4px 8px;font-size:13px}
+ .workActions .glass svg{display:none}
+}
+/* Trading tabs, orders, and production. */
+#modal:has(#bizContent){width:min(94vw,478px);max-height:95dvh;border-color:#ffefc7;background:#fff8e9}
+#modal:has(#bizContent) .body{padding:13px;gap:11px}
+#modal:has(#bizContent) .modalhead{background:linear-gradient(104deg,#0b3629 33%,#11362bc7 65%,#13251f5c),url(art/mill.webp) center 56% / cover;padding:15px 58px 15px 18px}
+#modal:has(#bizContent) .eyebrow{font-size:11px;letter-spacing:.14em}
+#modal:has(#bizContent) .close{background:#092b20d9}
+.bizNav{display:flex;background:#e5e8d6;border-radius:13px;padding:4px;gap:3px}
+.bizNav button{flex:1;min-height:37px;font-size:15px;border-radius:10px;color:#3c6149;padding:0 4px}
+.bizNav button.selected{background:linear-gradient(135deg,#246049,#0a4032);color:white;box-shadow:inset 0 0 0 1px #113a1c,0 2px 4px #13390134}
+#bizContent,.requests{display:grid;gap:9px}
+.truckInfo{display:flex;align-items:center;gap:11px;background:linear-gradient(145deg,#f4eccf,#ffe6ae);color:#473313;padding:9px 15px;border-radius:16px;border:1px solid #edda9d;min-height:72px}
+.truckInfo>div{flex:1}
+.truckInfo .goods:first-child{width:70px;margin:-8px 0}
+.truckInfo>.goods:last-child{width:42px}
+.truckInfo strong{font-weight:800;font-size:18px;display:block;line-height:1.18}
+.truckInfo small,.truckInfo b{display:block;font-size:14px;margin-top:2px}
+.truckInfo.arrived{background:linear-gradient(125deg,#d3ebba,#e5f2d6);color:#183c26;border-color:#c4da9c}
+.truckInfo.away{min-height:95px}
+.truckInfo.away .pay{justify-content:flex-start;margin-top:4px}
+.truckInfo.away .pay .goods{width:20px;margin:0}
+.truckInfo .goTrade{min-width:74px}
+.request,.recipe{border:1px solid #ead9b8;border-radius:15px;padding:9px 12px 11px;background:#fffdf5;box-shadow:0 2px 1px #754b0612;display:grid;gap:7px}
+.request.filled{background:linear-gradient(155deg,#fffff5,#eff8e9);border-color:#a5c99f}
+.request.waiting{display:flex;justify-content:center;align-items:center;min-height:76px;background:#efeadd;color:#5e654f;font-size:14px}
+.customer,.pay,.orderLine,.ingredient,.requirements,.recipe,.costs,.benchStock,.xpLine,.packed,.needXP{display:flex;align-items:center}
+.customer{gap:7px;min-height:26px;line-height:1.16}
+.customer>b{flex:1;font-size:16px}
+.pay{gap:4px;font-size:15px;font-weight:700;color:#67420b;white-space:nowrap}
+.pay .goods{width:23px}
+.pay b{margin-left:2px;font-size:13px;color:#26644c}
+.passOrder{width:32px;height:32px;background:#efeede;border-radius:50%;color:#667661;font-size:12px}
+.passOrder:hover{background:#e8e1ca}
+.orderLine{justify-content:space-between;gap:5px}
+.requirements{gap:15px;flex:1}
+.ingredient{font-size:14px;line-height:1.16;gap:6px;color:#334e41}
+.ingredient b{display:block;margin-top:3px;color:#167045}
+.ingredient.short b,.costs .short{color:#ab421f}
+.ingredient .goods{width:40px;filter:drop-shadow(0 2px 1px #45230128)}
+.goTrade{min-height:42px;min-width:100px;padding:7px 12px;background:#184d38;color:white;font-size:14px;line-height:1.16;border-radius:13px;box-shadow:0 2px 0 #03281e}
+.goTrade.primary,.rack.ready{background:linear-gradient(#ffe57c,#ffb31a);color:#342202;border:1px solid #de970d;box-shadow:0 2px 0 #af6506,inset 0 1px 2px #fff8d2}
+.packed,.needXP{gap:3px;color:#39724a;font-size:14px;font-weight:700}
+.xpLine{justify-content:center;gap:6px;color:#4e604b;line-height:1.18;font-size:14px;text-align:center;padding:4px 0}
+.xpLine svg{fill:#ffca3c;color:#a66b12}
+.xpLine b{color:#0f4d30;white-space:nowrap}
+#bizContent .bizNote{color:#526653;line-height:1.32;font-size:13px;text-align:center;margin:0 5px}
+.bizFoot>button{width:100%}
+.benchSlots{display:flex;align-items:stretch;gap:6px;background:linear-gradient(#70401dbb,#361a0ac4),url(art/cedar.webp) center/cover;padding:10px;border-radius:16px;box-shadow:inset 0 2px 6px #351b08}
+.slot,.rack{border-radius:10px;display:flex;flex:1;min-width:0;flex-flow:column;align-items:center;justify-content:center;gap:3px;min-height:70px;background:#24170785;border:1px dashed #ffe5b280;color:#ffeab9}
+.slot svg{opacity:.5}
+.slot small,.rack strong{font-size:13px}
+.slot.loaded,.rack{background:#fff2d9eb;border:1px solid #fff0c8;color:#412a0c;font-weight:bold}
+.slot .goods,.rack .goods{width:42px}
+.rack{flex:1.34;margin-left:4px}
+.rack.ready{animation:pickupPulse 1.7s infinite}
+.recipe{gap:12px}
+.recipe>.goods{width:64px}
+.recipeWords{flex:1;font-size:17px;line-height:1.2}
+.recipeWords small{display:block;font-size:13px;margin:3px 0;color:#51634b}
+.costs{gap:8px;flex-wrap:wrap;font-size:12px;color:#35644e}
+.costs b{white-space:nowrap}
+.costs .goods{margin-right:3px}
+.recipe.blocked{background:#f4f0e2}
+.recipe.blocked>.goods{filter:saturate(.42)}
+.recipe .goTrade{min-width:77px}
+.needXP{color:#755d35}
+.benchStock{justify-content:center;gap:6px;font-weight:bold;font-size:14px}
+.benchStock .goods{width:25px;margin-left:10px}
+@media(max-width:448px){
+ .truckInfo{gap:8px;padding:8px 9px;min-height:64px}
+ .truckInfo .goods:first-child{width:56px}
+ .truckInfo strong{font-size:16px}
+ .truckInfo small,.truckInfo b{font-size:13px}
+ .customer>b{font-size:15px}
+ .request,.recipe{padding:8px 9px 10px;gap:5px}
+ .requirements{gap:10px}
+ .ingredient{font-size:12px;gap:4px}
+ .ingredient .goods{width:32px}
+ .goTrade{padding:7px 9px;min-width:86px;font-size:13px}
+ .recipe>.goods{width:55px}
+ .recipeWords{font-size:15px}
+ .recipe .goTrade{min-width:65px}
+ .costs{gap:3px;font-size:11px}
+ .xpLine{font-size:13px}
+ .slot small,.rack strong{font-size:12px}
+ .slot .goods,.rack .goods{width:34px}
+ .benchSlots{gap:4px;padding:7px}
+}
+@media(max-height:780px),(max-width:360px){
+ #modal:has(#bizContent) .body{padding:10px;gap:8px}
+ #modal:has(#bizContent) .modalhead{padding-block:10px}
+ #bizContent,.requests{gap:6px}
+ .customer{gap:4px}
+ .pay{font-size:13px}
+ .bizNav button{font-size:14px}
+ .bizFoot{display:none}
+ .ingredient .goods{width:27px}
+ .requirements{gap:5px}
+ .customer>b{font-size:14px}
+ .recipe>.goods{width:46px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #modal:has(#bizContent){width:min(94vw,790px)}
+ #modal:has(#bizContent) .modalhead{padding:10px 55px 10px 16px}
+ #modal:has(#bizContent) .modalhead h2{font-size:20px}
+ #modal:has(#bizContent) .eyebrow{display:none}
+ #modal:has(#bizContent) .body{display:grid;grid-template-columns:34% minmax(0,1fr);gap:8px 12px;padding:10px}
+ #modal:has(#bizContent) .close{top:5px;right:9px}
+ #bizContent{display:contents}
+ .bizNav,.truckInfo,.benchSlots,.xpLine,.benchStock,#bizContent .bizNote{grid-column:1}
+ .requests{grid-column:2;grid-row:1/7;align-self:start}
+ .request,.recipe{padding:6px 11px 7px;gap:4px}
+ .truckInfo{padding:8px;gap:6px}
+ .truckInfo strong{font-size:15px}
+ .truckInfo small,.truckInfo b{font-size:12px}
+ .truckInfo>.goods:last-child{display:none}
+ .truckInfo .goods:first-child{width:44px}
+ .truckInfo.away .pay .goods{width:18px}
+ .benchSlots{gap:3px;padding:6px}
+ .rack{margin-left:0}
+ .slot small,.rack strong{font-size:11px}
+ .bizNav button{min-height:33px;font-size:13px}
+ .customer{min-height:23px}
+ .passOrder{width:27px;height:27px}
+ .goTrade{min-height:38px}
+ .xpLine,.benchStock,#bizContent .bizNote{font-size:12px}
+}
+
+.flyingItem{position:fixed;z-index:21;pointer-events:none;width:40px;height:40px;filter:drop-shadow(1px 3px 2px #14270b88)}
+#modal .flyingItem{position:absolute}
+.flyingItem .goods{width:100%}
+#stand[data-tip]:after{content:'↔  ' attr(data-tip);position:absolute;bottom:36%;left:50%;translate:-50% 0;background:#093024ef;color:#fffbe8;border:1px solid #ead888;border-radius:22px;padding:7px 15px;white-space:nowrap;font-size:14px;font-weight:bold;box-shadow:0 2px 7px #13290e8c;pointer-events:none;animation:hintRow 7s both}
+@keyframes hintRow{0%,5%,100%{opacity:0}15%,86%{opacity:1}22%,41%{transform:translateX(-8px)}32%,51%{transform:translateX(8px)}61%{transform:none}}
+@media(prefers-reduced-motion:reduce){#stand[data-tip]:after{display:none}}
+

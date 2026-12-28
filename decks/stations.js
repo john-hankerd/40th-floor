@@ -15,8 +15,11 @@ function levels(){
 function help(){
  popup('help','Horseshoe Lake','How to play',`
  <p><b>Explore the lake.</b> Scroll up the road for nine numbered decks and down for supplies. Tap a number to check a job or revisit a finished deck. The bottom shortcuts take you straight to your crew or supplies.</p>
+ <p><b>Swipe to gather.</b> Sweep across a row of trees twice with your axe, then swipe the stumps to replant. Swipe across the rocks to mine the whole row. Taps work too.</p>
+ <p><b>Load the truck.</b> Open Orders to see what the neighbors need. Send your supplies, then collect coins and XP when the truck returns. Every third trip earns 12 boards and 10 nails. You can pass on any order for free.</p>
+ <p><b>Make goods.</b> Tap Make at the workbench to queue furniture. Collect finished pieces to send to neighbors or install on a deck for free when they fit. Deliveries unlock recipes and slots.</p>
  <p><b>Discover materials.</b> Each tree you fell counts toward your forest level. Each strike advances your mine. New woods yield more boards, and richer veins give extra ore or shorten forging time. Tap the material name to see all five levels.</p>
- <p><b>Cut and replant.</b> Tap a lake pine ${s.trade.owned.chain?'once with the chainsaw':'twice with the axe'} for ${yieldWood(s)} boards. Tap a stump to plant a new tree. At this level it grows in ${spanTime(lvl(s).grow)}.</p>
+ <p><b>Cut and replant.</b> Tap a stump to plant. Open Forest to pick a seedling type. Pine grows fastest. Other trees grow more slowly and give more boards.</p>
  <p><b>Work ahead.</b> Tap Forest to cut smaller trees anytime, even when all three lake pines are growing. You can store as many boards, pieces of ore and nails as you like.</p>
  <p><b>Make nails.</b> Tap the rocks in the mine. Each piece of ore makes 10 nails. Start a batch or queue more while the forge runs. Your first deck comes with enough nails.</p>
  <p><b>Build and collect.</b> Your crew designs the deck. Keep cutting wood and mining during construction. Collect when it’s done to earn coins and level up.</p>
@@ -48,9 +51,9 @@ function stockClock(now){
  const b=$('stockReturn'),w=s.trade.work
  if(!b)return
  const finished=w&&now>=w.end
- b.dataset.a=finished?'claim':'close'
- b.classList.toggle('gold',!!finished)
- put(b,finished?'Collect deck':screen==='site'?'Back to build':'Back to lake')
+ b.dataset.a=stockBack||(finished?'claim':'close')
+ b.classList.toggle('gold',!!stockBack||!!finished)
+ put(b,stockBack==='orders'?'Back to orders':stockBack==='bench'?'Workbench':finished?'Collect deck':screen==='site'?'Back to build':'Back to lake')
  put($('stockTime'),w?(finished?'Deck ready':'Building · '+leftAt(w.end,now)):s.done.length===jobs.length?'Lake complete':'Deck '+lvl(s).level)
 }
 function forest(){
@@ -71,8 +74,10 @@ function forestPanel(){
   tree.setAttribute('aria-label',(hitOnce?'Finish cutting':'Cut')+' forest tree '+(i+1))
   put(tree.querySelector('.axe'),icon(chain?'chain':'axe'))
  }
- const hint=chain?'Tap a tree once':a.wildHits.some(Boolean)?'Tap a marked tree again':'Tap a tree twice'
- put($('forestInfo'),'<b>'+hint+' for '+forestYield(s)+' boards.</b><div class="note">A full-grown lake pine gives '+yieldWood(s)+' boards.</div>')
+ const hint=chain?'Swipe once':a.wildHits.some(Boolean)?'Swipe again':'Swipe twice'
+ const seed=treeChoice(s)
+ put($('forestInfo'),'<b>'+hint+' or tap for '+forestYield(s)+' boards per tree.</b>'+
+  btn('trees',icon('extras')+'Seedlings · '+resources.forest[seed].name+' · '+spanTime(plantingTime(s,seed))+' ›','seedChoice'))
  stockTotals()
 }
 function chopWild(i){
@@ -85,6 +90,7 @@ function chopWild(i){
  void tree.offsetWidth
  tree.classList.add(gain?'timber':'swing')
  chip(tree,gain?icon('wood')+'+'+gain:'1 / 2')
+ if(gain)flyGood('boards',tree,$('stores').children[0])
  save();forestPanel();refreshTask()
 }
 function mine(){
@@ -101,8 +107,8 @@ function orePanel(){
  const vein=showRank('mine')
  document.querySelector('.quarry').style.setProperty('--mineral',vein.material.tint)
  const missing=need-a.ore
- const line=missing>0?'Tap the rocks for '+missing+' more piece'+(missing===1?'':'s')+' of ore.':
-  need>0?'You have enough ore for the deck.':'Tap the rocks to stockpile ore.'
+ const line=stockBack?'Tap or swipe the rocks to gather ore.':missing>0?'Swipe for '+missing+' more piece'+(missing===1?'':'s')+' of ore.':
+  need>0?'You have enough ore for the deck.':'Swipe or tap rocks to stockpile ore.'
  const note=(a.owned.pick?'Steel pickaxe':'Pickaxe')+' · '+oreYield(s)+' ore per tap · 10 nails per ore'
  put($('oreInfo'),'<b>'+line+'</b><div class="note">'+note+'</div>')
  const status=a.forge?'<div class="batch">Forging '+fmt(a.forge.qty)+' nails · '+countDown(a.forge.end)+(queued?' · '+fmt(queued)+' queued':'')+'</div>':''
@@ -116,7 +122,7 @@ function strike(i){
  const gain=mineIron(s)
  const rock=$('rock'+i)
  hit(true);rock.classList.remove('crack');void rock.offsetWidth;rock.classList.add('crack')
- chip(rock,'+'+gain);save();orePanel();refreshTask()
+ chip(rock,'+'+gain);flyGood('ore',rock,$('stores').children[1]);save();orePanel();refreshTask()
 }
 function forge(){
  if(dialogKind!=='mine'||!forgeNails(s,Date.now()))return
@@ -132,6 +138,7 @@ function workshop(){
    <small>${x.desc}${owned||locked||pending?'':' · '+spanTime(x.duration)}</small></span>${action}</div>`
  }).join('')
  popup('workshop','Level '+l+' · '+fmt(s.coins)+' coins','Supply shop',`
+ ${tradeNav('workshop')}
  <div class="list">
  <div class="row gear">${icon('nail')}<span><strong>Box of 20 nails</strong><small>Delivery in 20 seconds</small></span>${a.parcel?countDown(a.parcel.end):l<3?'<b>Lv 3</b>':priceBtn('order:nails',pack.cost)}</div>
  ${gear}</div>
@@ -165,14 +172,15 @@ function furniture(i){
  let choices=Object.entries(extrasShop).filter(([k])=>!rec.plan.things[k]).map(([k,[cost,secs]])=>{
   let fits=planAddition(rec,k)
   if(!fits)return ''
-  return '<div class="row"><span><strong>'+items[k][0]+'</strong><small>Install in '+spanTime(secs)+'</small></span>'+priceBtn('outfit:'+i+':'+k,cost)+'</div>'
+  const fromStock=s.market.goods[k]?btn('useCraft:'+i+':'+k,goods(k)+'Use mine','btn slim secondary'):''
+  return '<div class="row"><span><strong>'+items[k][0]+'</strong><small>Install in '+spanTime(secs)+'</small></span>'+fromStock+priceBtn('outfit:'+i+':'+k,cost)+'</div>'
  }).join('')
  const content=o?'<div class="info">'+items[o.k][0]+' installation · '+countDown(o.end)+'</div>':choices?'<div class="note">Pick an upgrade that fits this deck. Your crew installs it while you work on the next job.</div><div class="list">'+choices+'</div>':'<p>Every available upgrade is installed.</p>'
  popup('furnish',fmt(s.coins)+' coins · '+rec.name,'Deck upgrades',
  content+'<div class="duo">'+btn('see:'+i,'View deck','btn secondary')+btn('map','Back to lake','btn gold')+'</div>')
 }
-function install(i,k){
- if(!furnish(s,i,k,Date.now()))return
+function install(i,k,fromBench=false){
+ if(!furnish(s,i,k,Date.now(),fromBench))return
  save();hud();furniture(i)
 }
 function tick(){
@@ -196,6 +204,8 @@ function tick(){
   else if(!dialogKind)tell(news.join(' · '),3500)
  }
  if(changed)save()
+ renderMarket(now)
+ if(screen==='site')showSiteOrders(now)
  if(dialogKind==='mine'||dialogKind==='forest')stockClock(now)
  if(dialogKind)for(const el of document.querySelectorAll('[data-until]'))el.textContent=leftAt(+el.dataset.until,now)
  if(screen==='map')refreshTask(now)
