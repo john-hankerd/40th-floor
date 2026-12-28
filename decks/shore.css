@@ -30,10 +30,14 @@
 #places #tradeShop{top:80.7%;left:70%}
 #places #tradeMill{top:80.4%;left:30%}
 @media(orientation:landscape){
- #places #tradeMine,#places #tradeForest{top:max(70%,calc(100% - 65vh))}
- #places #tradeShop,#places #tradeMill{top:max(80.4%,calc(100% - 39vh))}
+ #places #tradeMine,#places #tradeForest{top:max(70%,calc(100% - 82vh),calc(100% - 100vh + 135px))}
+ #places #tradeShop,#places #tradeMill{top:max(80.4%,calc(100% - 57vh),calc(100% - 100vh + 221px))}
  #places #tradeForest,#places #tradeShop{left:79%}
  #places #tradeMine,#places #tradeMill{left:21%}
+}
+@media(orientation:landscape) and (min-height:541px){
+ #places #tradeMine,#places #tradeMill{left:24%}
+ #places #tradeForest,#places #tradeShop{left:76%}
 }
 #places .pin{padding:.48em .8em;min-height:43px;max-width:42vw;white-space:nowrap;font-size:clamp(15px,1.27vw,21px)}
 #places .pin>svg{width:1.5em;height:1.5em}
