@@ -65,7 +65,8 @@ function stand(){
 function stations(){
  const l=lvl(s).level
  return btn('workshop',icon('tools')+'Shop','pin glass','id="tradeShop"')+
- (l>=2?btn('mine',icon('pick')+'<span>Mine</span>','pin glass','id="tradeMine"'):'')+
+ btn('mine',icon('pick')+'<span>Mine</span>','pin glass','id="tradeMine" aria-label="Mine"')+
+ btn('forest',icon('tree')+'Forest','pin glass','id="tradeForest"')+
  ((l>=5||s.trade.owned.mill)?btn('mill',icon('saw')+'<span>Sawmill</span>','pin glass','id="tradeMill"'):'')
 }
 const put=(el,code)=>{if(el&&el._paint!==code){el.innerHTML=code;el._paint=code}}
@@ -73,9 +74,9 @@ function refreshTask(now=Date.now()){
  if(screen!=='map')return
  const a=s.trade,t=lvl(s),w=a.work
  if($('tradeMill'))put($('tradeMill').lastElementChild,a.stock?'+'+a.stock+' boards':a.orders.mill?leftAt(a.orders.mill.end,now):'Sawmill')
- if($('tradeMine'))put($('tradeMine').lastElementChild,a.forge?leftAt(a.forge.end,now):'Mine')
- if(!task||!$('stand'))return
- const readyWood=s.boards>=task.need,readyNails=a.nails>=t.nails
+ if($('tradeMine'))put($('tradeMine').lastElementChild,'Mine'+(a.forge?'<small>'+leftAt(a.forge.end,now)+'</small>':a.ore?'<small>'+fmt(a.ore)+' ore</small>':''))
+ if(!$('stand'))return
+ const readyWood=task&&s.boards>=task.need,readyNails=a.nails>=t.nails
  const mature=v=>v>=0&&v<=now
  const hasTrees=a.plots.some(mature),hasStumps=a.plots.includes(-1)
  const waitTo=Math.min(...a.plots.filter(v=>v>now))
@@ -92,7 +93,7 @@ function refreshTask(now=Date.now()){
   tree.classList.toggle('notched',isCut&&!!a.hits[i]&&!a.owned.chain)
   tree.style.setProperty('--growth',(.16+.79*growth).toFixed(2))
   tree.dataset.a=(action==='plant'?'plant:':'chop:')+i
-  tree.disabled=action==='grow'||tree.classList.contains('felled')||!!done
+  tree.disabled=action==='grow'||tree.classList.contains('felled')
   const desc=isCut?(a.owned.chain?'Chainsaw':a.hits[i]?'Finish cutting':'Swing axe at')+' tree '+(i+1):action==='plant'?'Plant tree '+(i+1):'Growing · '+leftAt(end,now)
   tree.setAttribute('aria-label',desc)
   put(badge,isCut?icon(tool):action==='plant'?icon('extras')+'Plant':leftAt(end,now))
@@ -100,14 +101,18 @@ function refreshTask(now=Date.now()){
  let action,txt,ic,big,sub
  const earn=w?fmt(w.rec.pay-w.rec.cost):''
  const forgeDone=Math.min(a.forge?.end||Infinity,a.parcel?.end||Infinity)
- let pct=(Math.min(1,s.boards/task.need)+Math.min(1,a.nails/t.nails))/2
+ let pct=task?(Math.min(1,s.boards/task.need)+Math.min(1,a.nails/t.nails))/2:1
  if(t.level===1)pct=Math.min(1,s.boards/task.need)
- if(w){
+ if(!task){
+  big='Lake complete!';sub='9 / 9'
+  action='newlake';txt='Play again';ic='trophy'
+ }else if(w){
   pct=clamp((now-w.start)/(w.end-w.start),0,1)
   big=done?'Complete!':'Building · '+leftAt(w.end,now)
   sub=done?'+'+earn+' coins':Math.floor(100*pct)+'%'
   if(done){action='claim';txt='Collect';ic='coin'}
   else if(hasStumps){action='plantAll';txt='Plant trees';ic='extras'}
+  else if(hasTrees){action='chop';txt=a.owned.chain?'Chainsaw':a.hits.some(Boolean)?'Cut again':'Swing axe';ic=tool}
   else {action='jobsite';txt='See build';ic='hammer'}
  }else{
   big='Level '+t.level
@@ -124,7 +129,7 @@ function refreshTask(now=Date.now()){
   }else if(!readyWood){
    big='Trees · '+leftAt(waitTo,now);sub=''
    if(!readyNails&&a.forge){action='mine';txt='View forge';ic='nail'}
-   else{action='levels';txt='Levels';ic='trophy'}
+   else{action='forest';txt='Cut wood';ic=tool}
   }else{
    big='Nails · '+leftAt(forgeDone,now);sub=''
    if(hasStumps){action='plantAll';txt='Plant trees';ic='extras'}
@@ -132,13 +137,14 @@ function refreshTask(now=Date.now()){
   }
  }
  put($('direction'),big);put($('amount'),sub)
- put($('matWood'),icon('wood')+s.boards+(w?' stored':' / '+task.need))
- put($('matNails'),icon('nail')+a.nails+(w?' spare':' / '+t.nails))
+ put($('matWood'),icon('wood')+fmt(s.boards)+(w||!task?' boards':' / '+task.need))
+ put($('matNails'),icon('nail')+fmt(a.nails)+(w||!task?' nails':' / '+t.nails))
  $('matWood').classList.toggle('gathered',!w&&readyWood)
  $('matNails').classList.toggle('gathered',!w&&readyNails)
  $('woodFill').style.width=100*pct+'%'
  const b=$('mainAct'),site=$('sitepin')
  b.dataset.a=action;put(b,icon(ic)+txt)
+ if(!task)return
  site.dataset.a=done?'claim':w?'jobsite':readyBuild?'assemble':'levels'
  put(site.lastElementChild,done?'Collect':w?leftAt(w.end,now):readyBuild?'Build deck':'Level '+t.level)
 }
@@ -148,7 +154,7 @@ function chip(tree,text){
  setTimeout(()=>x.remove(),850)
 }
 function chopTree(index){
- if(screen!=='map'||!task)return
+ if(screen!=='map')return
  const now=Date.now(),a=s.trade
  if(index==null){
   index=a.hits.findIndex((hit,i)=>hit&&a.plots[i]>=0&&a.plots[i]<=now)
@@ -192,7 +198,8 @@ function jobsite(){
  $('message').textContent=$('goals').innerHTML=$('handles').innerHTML=$('utilities').innerHTML=''
  $('buildStatus').hidden=true
  $('jobinfo').innerHTML='<div class="reviewtitle glass"><b>'+job.name+'</b><small>Level '+(job.id+1)+' · '+w.rec.area+' ft²</small></div>'
- $('tools').innerHTML='<div class="win glass" id="workpanel"><div><strong id="workCaption"></strong><span id="workTime"></span><div class="meter"><i id="workBar"></i></div></div>'+btn('map','Back to lake','gold big','id="workBtn"')+'</div>'
+ $('tools').innerHTML='<div class="workActions">'+btn('forest',icon('tree')+'Cut wood','glass')+btn('mine',icon('pick')+'Mine ore','glass')+'</div>'+
+ '<div class="win glass" id="workpanel"><div><strong id="workCaption"></strong><span id="workTime"></span><div class="meter"><i id="workBar"></i></div></div>'+btn('map','Back to lake','gold big','id="workBtn"')+'</div>'
  updateSite(Date.now())
 }
 function updateSite(now){

@@ -438,3 +438,63 @@ body:has(#map:not([hidden])) .stats button+button:before{display:none}
  .vein{top:22%}
 }
 
+/* Resource gathering remains available throughout construction. */
+#places #tradeForest{left:84%;top:39%}
+#places #finishedLake{left:52%;top:35%}
+#tradeMine small{display:block;color:var(--cream);font-size:.8em;font-variant-numeric:tabular-nums}
+#tradeForest svg,.workActions button:first-child svg{fill:#81be66}
+.materials{flex-wrap:wrap;row-gap:1px}
+.workActions{display:flex;gap:.55em;justify-content:center}
+.workActions button{min-height:44px;padding:.6em 1em;border-radius:2em;font-size:clamp(15px,1.2vw,22px)}
+#modal:has(#stores) .body{gap:12px}
+#stores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:9px 4px}
+#stores div+div{border-left:1px solid #c6cfb7}
+#stores b{color:#10422a;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#stores small{font-weight:bold}
+#forestInfo{display:grid;gap:5px;color:#144c34}
+#oreInfo b,#forestInfo b{font-size:17px}
+.batch{display:block;font-size:14px;font-weight:bold;color:#784b0c;text-align:center;background:#ffefc4;border-radius:10px;padding:7px}
+.stockNav{display:grid;grid-template-columns:1fr 1fr}
+.stockNav button{padding-inline:6px}
+.grove{display:flex;position:relative;justify-content:center;align-items:end;aspect-ratio:16/9;isolation:isolate;overflow:hidden;border-radius:16px;background:#547638 url(art/portrait.webp) 4% 99% / 280% auto;box-shadow:inset 0 0 22px #35281477}
+.grove:before{content:"";position:absolute;inset:0;background:linear-gradient(#fff1b866,#f1da7861 35%,#3a440448 80%,#10240e99);backdrop-filter:blur(2px);z-index:-1}
+.wild{width:32%;height:95%;position:relative;align-items:end;background:radial-gradient(ellipse 46% 8% at 52% 87%,#161b11cb,transparent)}
+.wild:first-child{height:85%;--tilt:-47deg}
+.wild:nth-child(2){--tilt:42deg}
+.wild:last-child{height:89%;--tilt:43deg}
+.wild canvas{height:91%;width:112%;position:absolute;bottom:9%;left:-6%;transform-origin:50% 98%;filter:drop-shadow(2px 5px 3px #16220883)}
+.wild .axe{bottom:6%;font-size:17px;pointer-events:none}
+.wild.notched .axe{background:#ffca40}
+.wild.notched canvas{rotate:-4deg}
+.wild .boardGain{white-space:nowrap;font-size:17px;bottom:39%;pointer-events:none}
+.wild.timber canvas{animation:wildCut .45s ease-out}
+@keyframes wildCut{0%{transform:rotate(-3deg)}40%{transform:rotate(var(--tilt));opacity:0}41%{transform:scale(.15);opacity:0}100%{transform:none;opacity:1}}
+@media(max-aspect-ratio:9/10),(max-width:620px){
+ #places #tradeForest{left:80%;top:45%}
+ #places #finishedLake{top:37%}
+ .workActions button{font-size:15px}
+ .stockNav button{font-size:15px}
+ #stores{padding-block:6px}
+}
+@media(max-height:720px){
+ #modal:has(#stores) .body{padding:12px;gap:9px}
+ #modal:has(#stores) .modalhead{padding-block:10px}
+ #modal:has(#stores) :is(.grove,.quarry){aspect-ratio:auto;height:24dvh;min-height:120px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #places #tradeForest{top:40%;left:84%}
+ #modal:has(#stores){width:min(94vw,740px)}
+ #modal:has(#stores) .body{grid-template-columns:1fr 1fr;gap:7px 14px}
+ #modal:has(#stores) :is(.grove,.quarry){grid-column:1;grid-row:1/4;height:100%;min-height:134px}
+ #modal:has(#stores) :is(#oreInfo,#forestInfo,#forgeActions,#stores){grid-column:2}
+ #modal:has(#stores) .modalhead{padding-block:7px}
+ #modal:has(#stores) .modalhead h2{font-size:21px}
+ #stores{padding-block:3px}
+ .stockNav{grid-column:1/-1}
+ #oreInfo b,#forestInfo b{font-size:15px}
+ #forgeActions,.stockNav{gap:6px}
+ #forgeActions .btn,.stockNav .btn{font-size:14px;min-height:38px;padding:6px}
+ .batch{padding:4px;font-size:13px}
+ .workActions button{min-height:38px;padding:.45em .8em}
+}
+@media(prefers-reduced-motion:reduce){.wild canvas,.wild.timber canvas,.wild.swing canvas{animation:none}}

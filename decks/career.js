@@ -2,8 +2,8 @@
 // Durations are in seconds. Saves use absolute times so production continues offline.
 const tiers=[
  // construction, planting, nails, forging, new feature
- [15,10,10,0,'Axe and your first box of nails'],
- [45,20,20,10,'Iron mine and nail forge'],
+ [15,10,10,10,'Axe, iron mine and starter forge'],
+ [45,20,20,10,'Larger forge · 120 nails per batch'],
  [120,45,30,20,'Chainsaw and nail deliveries'],
  [300,120,40,45,'Steel pickaxe'],
  [600,300,50,90,'Your own sawmill'],
@@ -27,14 +27,18 @@ const millPeriod=300000
 const pack={cost:160,count:20,duration:20}
 const timer=(start,step)=>({start,end:due(start,step)})
 function crewSetup(p,now=Date.now()){
- if(p.trade)return p.trade
+ if(p.trade){
+  p.trade.wildHits??=[0,0,0]
+  p.trade.forgeQueue??=[]
+  return p.trade
+ }
  const mill=p.up.saw>0
  // Old mill batches, lumber, levels, designs and upgrades stay with their crew.
  p.boards+=(p.mill?.qty||0)+(p.logs||0)*(8+4*p.up.saw)
  p.mill=null;p.logs=0
  return p.trade={
   plots:[0,0,0],hits:[0,0,0],planted:[0,0,0],ore:0,nails:p.done.length?0:10,
-  owned:{mill},orders:{},stock:0,lastRun:now,work:null,forge:null,parcel:null,decor:{}
+  owned:{mill},orders:{},stock:0,lastRun:now,work:null,forge:null,forgeQueue:[],wildHits:[0,0,0],parcel:null,decor:{}
  }
 }
 function plant(p,i,now){
@@ -50,17 +54,32 @@ function fell(p,i,now){
  a.hits[i]=0;a.plots[i]=-1
  const gain=yieldWood(p);p.boards+=gain;return gain
 }
+// Wild trees are always available. A mature lake pine yields twelve times as much.
+const forestYield=p=>yieldWood(p)/12
+function cutWild(p,i){
+ const a=p.trade
+ if(!Number.isInteger(i)||i<0||i>=a.wildHits.length)return 0
+ if(!a.owned.chain&&!a.wildHits[i]){a.wildHits[i]=1;return 0}
+ a.wildHits[i]=0
+ const gain=forestYield(p)
+ p.boards+=gain
+ return gain
+}
 function mineIron(p){
- if(p.done.length<1||p.trade.ore>=24)return 0
- const gain=Math.min(24-p.trade.ore,p.trade.owned.pick?2:1)
+ const gain=p.trade.owned.pick?2:1
  p.trade.ore+=gain
  return gain
 }
+const forgeLimit=p=>p.done.length?12:2
+const queuedNails=a=>a.forgeQueue.reduce((sum,batch)=>sum+batch.qty,0)
 function forgeNails(p,now){
- let a=p.trade
- if(p.done.length<1||!a.ore||a.forge)return false
- let count=Math.min(a.ore,12)
- a.forge={...timer(now,lvl(p).forge),qty:10*count}
+ const a=p.trade
+ if(!a.ore)return false
+ const count=Math.min(a.ore,forgeLimit(p))
+ const tail=a.forgeQueue.at(-1)||a.forge
+ const batch={...timer(Math.max(now,tail?.end||0),lvl(p).forge),qty:10*count}
+ if(a.forge)a.forgeQueue.push(batch)
+ else a.forge=batch
  a.ore-=count;return true
 }
 function placeOrder(p,k,now){
@@ -121,10 +140,17 @@ function produce(p,now){
    if(before<a.stock)news.push('Sawmill · '+a.stock+' boards ready')
   }
  }
- for(const k of ['forge','parcel'])if(a[k]&&now>=a[k].end){
-  const qty=k==='forge'?a.forge.qty:pack.count
-  a.nails+=qty;a[k]=null;news.push('+'+qty+' nails')
+ // Each batch has its own completion time, even across level changes and reloads.
+ let nails=0
+ if(a.forge&&now>=a.forge.end){
+  nails=a.forge.qty
+  let i=0
+  while(i<a.forgeQueue.length&&a.forgeQueue[i].end<=now)nails+=a.forgeQueue[i++].qty
+  a.forge=a.forgeQueue[i]||null
+  a.forgeQueue.splice(0,i+1)
  }
+ if(a.parcel&&now>=a.parcel.end){nails+=pack.count;a.parcel=null}
+ if(nails){a.nails+=nails;news.push('+'+nails.toLocaleString('en-US')+' nails')}
  for(const [id,o] of Object.entries(a.decor)){
   if(o.end>now)continue
   const rec=p.done[id]

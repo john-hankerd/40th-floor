@@ -107,13 +107,11 @@ function paintMap(){
  }).join('')
  let pin=`<span class="drop"><svg viewBox="0 0 44 62" aria-hidden="true"><defs><linearGradient id="pinfill" x2=".3" y2="1"><stop stop-color="#fcbe2d"/><stop offset="1" stop-color="#b26100"/></linearGradient></defs><path d="M22 60C19 44 1 35 1 22a21 21 0 0 1 42 0C43 36 26 44 22 60Z" fill="url(#pinfill)" stroke="#fff5bc" stroke-width="2"/><circle cx="22" cy="22" r="17.5" fill="#855409"/></svg>${icon('hammer')}</span><span class="glass">Deck</span>`
  $('places').innerHTML=shine+markers+stations()+
- (next?`<svg id="sel" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${outline}" transform="translate(${x-cx},${y-cy})" vector-effect="non-scaling-stroke"/></svg>`+btn('chop',pin,'jobpin',`id="sitepin" style="top:${y}%;left:${x}%"`)+stand():
- '<div class="lumber glass">'+btn('portfolio','My decks','btn')+btn('newlake','Play again','big gold')+'</div>')
- if(next){
-  document.querySelectorAll('.pine canvas').forEach((c,i)=>c.getContext('2d').drawImage(drawPine(i),0,0))
-  refreshTask()
-  ready(task.p).catch(()=>{})
- }
+ (next?`<svg id="sel" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${outline}" transform="translate(${x-cx},${y-cy})" vector-effect="non-scaling-stroke"/></svg>`+btn('chop',pin,'jobpin',`id="sitepin" style="top:${y}%;left:${x}%"`):
+ btn('portfolio',icon('book')+'My decks','pin glass','id="finishedLake"'))+stand()
+ document.querySelectorAll('#stand .pine canvas').forEach((c,i)=>c.getContext('2d').drawImage(drawPine(i),0,0))
+ refreshTask()
+ if(next)ready(task.p).catch(()=>{})
 }
 tall.addEventListener('change',()=>{if(screen==='map')paintMap()})
 function menu(){
@@ -122,7 +120,8 @@ function menu(){
  ${s.trade.work?choice('jobsite','hammer','Current build',s.trade.work.rec.name):s.done.length<9?choice('visit','hammer',s.drafts[s.done.length]?'Continue my design':'Design this deck myself',jobs[s.done.length].name):''}
  ${choice('workshop','tools','Supply shop','Buy nails, tools and a sawmill')}
  ${choice('levels','trophy','Deck jobs','Build times, supplies and level rewards')}
- ${s.done.length?choice('mine','pick','Iron mine','Mine ore and forge nails'):''}
+ ${choice('forest','tree','Forest','Cut extra wood while your pines grow')}
+ ${choice('mine','pick','Iron mine','Mine ore and queue batches of nails')}
  ${choice('free','shape','Free build','Unlimited boards, all four yards and every finish')}
  ${choice('portfolio','book','My decks','Revisit your designs and save photos')}
  ${choice('club','trophy','Weekly challenge','Same yard, same budget, local voting')}
@@ -449,6 +448,8 @@ function act(a,v,x,e){
  case 'mill':mill();break
  case 'plant':plantPlot(v);break
  case 'plantAll':plantPlot();break
+ case 'forest':forest();break
+ case 'wild':chopWild(+v);break
  case 'mine':mine();break
  case 'strike':strike(+v);break
  case 'forge':forge();break
@@ -497,7 +498,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]')
  if(!b||b.disabled||building)return
  let [a,v,x]=b.dataset.a.split(':')
- if(a!=='size'&&a!=='chop'&&a!=='strike')hit();act(a,v,x,e)
+ if(a!=='size'&&a!=='chop'&&a!=='strike'&&a!=='wild')hit();act(a,v,x,e)
 })
 document.addEventListener('keydown',e=>{
  if(building||dialogKind)return
@@ -536,6 +537,7 @@ window.addEventListener('storage',e=>{
   if(screen==='map'&&dialogKind==='menu')menu()
   if(dialogKind==='workshop')workshop()
   else if(dialogKind==='mine')orePanel()
+  else if(dialogKind==='forest')forestPanel()
   else if(dialogKind==='mill')mill()
   else if(dialogKind==='furnish')furniture(decorIndex)
   else if(dialogKind==='review')review()

@@ -11,9 +11,10 @@ function levels(){
 }
 function help(){
  popup('help','Horseshoe Lake','How to play',`
- <p><b>Cut and replant.</b> Tap a pine twice with the axe. Each tree gives ${yieldWood(s)} boards. Tap a stump to plant a new tree. At this level it grows in ${spanTime(lvl(s).grow)}.</p>
- <p><b>Make nails.</b> You start with enough for your first deck. From level 2, tap rocks in the mine. Forge each piece of ore into 10 nails.</p>
- <p><b>Build and collect.</b> Your crew designs the deck. Start construction, then return to the lake to work ahead. Tap Collect when it’s done to earn coins and level up.</p>
+ <p><b>Cut and replant.</b> Tap a lake pine ${s.trade.owned.chain?'once with the chainsaw':'twice with the axe'} for ${yieldWood(s)} boards. Tap a stump to plant a new tree. At this level it grows in ${spanTime(lvl(s).grow)}.</p>
+ <p><b>Work ahead.</b> Tap Forest to cut smaller trees anytime, even when all three lake pines are growing. You can store as many boards, pieces of ore and nails as you like.</p>
+ <p><b>Make nails.</b> Tap the rocks in the mine. Each piece of ore makes 10 nails. Start a batch or queue more while the forge runs. Your first deck comes with enough nails.</p>
+ <p><b>Build and collect.</b> Your crew designs the deck. Keep cutting wood and mining during construction. Collect when it’s done to earn coins and level up.</p>
  <p><b>Spend your earnings.</b> Order supplies and tools at the shop. Add furniture to completed decks through My decks.</p>
  <p class="note">Timers keep running while you’re away. Use the same browser and device to pick up where you left off. Coins and costs are for gameplay.</p>
  <div class="duo">${btn('levels','See levels','btn secondary')}${btn('map','Back to lake','btn gold')}</div>`)
@@ -23,42 +24,96 @@ function countDown(end){
 }
 function needOre(){
  const a=s.trade
- let demand=tiers[Math.min(8,s.done.length+(a.work?1:0))].nails
- return Math.max(0,Math.ceil((demand-a.nails-(a.forge?.qty||0)-(a.parcel?pack.count:0))/10))
+ const demand=tiers[s.done.length+(a.work?1:0)]?.nails||0
+ return Math.max(0,Math.ceil((demand-a.nails-(a.forge?.qty||0)-queuedNails(a)-(a.parcel?pack.count:0))/10))
+}
+// The two work areas share an inventory, a return button and the current job clock.
+function stockFooter(other){
+ return '<div id="stores" class="kpis" aria-live="polite"></div>'+
+ '<div class="duo stockNav">'+(other==='mine'?btn('mine',icon('pick')+'Mine ore','btn secondary'):btn('forest',icon('tree')+'Cut wood','btn secondary'))+
+ btn('close',screen==='site'?'Back to build':'Back to lake','btn','id="stockReturn"')+'</div>'
+}
+function stockTotals(){
+ const a=s.trade
+ put($('stores'),[[s.boards,'Boards'],[a.ore,'Ore'],[a.nails,'Nails']].map(([val,label])=>
+  '<div><b>'+fmt(val)+'</b><small>'+label+'</small></div>').join(''))
+ stockClock(Date.now())
+}
+function stockClock(now){
+ const b=$('stockReturn'),w=s.trade.work
+ if(!b)return
+ const finished=w&&now>=w.end
+ b.dataset.a=finished?'claim':'close'
+ b.classList.toggle('gold',!!finished)
+ put(b,finished?'Collect deck':screen==='site'?'Back to build':'Back to lake')
+ put($('stockTime'),w?(finished?'Deck ready':'Building · '+leftAt(w.end,now)):'Level '+lvl(s).level)
+}
+function forest(){
+ popup('forest','<span id="stockTime"></span>','Pine forest',`
+ <div class="grove" role="group" aria-label="Cut forest pines for extra boards">
+ ${[0,1,2].map(i=>btn('wild:'+i,'<canvas width="380" height="640"></canvas><span class="axe"></span>',
+ 'wild','aria-label="Cut forest tree '+(i+1)+'" id="wild'+i+'"')).join('')}</div>
+ <div id="forestInfo"></div>${stockFooter('mine')}`)
+ document.querySelectorAll('.grove canvas').forEach((c,i)=>c.getContext('2d').drawImage(drawPine(i),0,0))
+ forestPanel()
+}
+function forestPanel(){
+ if(dialogKind!=='forest')return
+ const a=s.trade,chain=a.owned.chain
+ for(let i=0;i<3;i++){
+  const tree=$('wild'+i),hitOnce=!chain&&!!a.wildHits[i]
+  tree.classList.toggle('notched',hitOnce)
+  tree.setAttribute('aria-label',(hitOnce?'Finish cutting':'Cut')+' forest tree '+(i+1))
+  put(tree.querySelector('.axe'),icon(chain?'chain':'axe'))
+ }
+ const hint=chain?'Tap a tree once':a.wildHits.some(Boolean)?'Tap a marked tree again':'Tap a tree twice'
+ put($('forestInfo'),'<b>'+hint+' for '+forestYield(s)+' boards.</b><div class="note">There’s always another tree here. Fully grown pines at the lake give '+yieldWood(s)+' boards each.</div>')
+ stockTotals()
+}
+function chopWild(i){
+ if(dialogKind!=='forest')return
+ const tree=$('wild'+i)
+ if(!tree)return
+ const gain=cutWild(s,i)
+ hit(true)
+ tree.classList.remove('swing','timber')
+ void tree.offsetWidth
+ tree.classList.add(gain?'timber':'swing')
+ chip(tree,gain?icon('wood')+'+'+gain:'1 / 2')
+ save();forestPanel();refreshTask()
 }
 function mine(){
- if(s.done.length<1)return levels()
- const a=s.trade
- popup('mine','Level '+lvl(s).level+' · '+(a.owned.pick?'Steel pickaxe':'Pickaxe'),'Iron mine',`
+ popup('mine','<span id="stockTime"></span>','Iron mine',`
  <div class="quarry" role="group" aria-label="Tap rocks to mine iron">
  ${[0,1,2].map(i=>btn('strike:'+i,icon('pick'),'vein','aria-label="Mine rock '+(i+1)+'" id="rock'+i+'"')).join('')}</div>
- <div id="oreInfo" aria-live="polite"></div>
- <div class="stack" id="forgeActions"></div>${btn('close','Back to lake','btn secondary')}`)
+ <div id="oreInfo"></div>
+ <div class="stack" id="forgeActions"></div>${stockFooter('forest')}`)
  orePanel()
 }
 function orePanel(){
- const a=s.trade,l=lvl(s),amount=Math.min(12,a.ore),need=needOre()
  if(dialogKind!=='mine')return
+ const a=s.trade,l=lvl(s),amount=Math.min(forgeLimit(s),a.ore),need=needOre(),queued=queuedNails(a)
  const missing=need-a.ore
- const line=a.ore===24?'Ore storage is full. Forge a batch of nails.':missing>0?'Tap the rocks for '+missing+' more piece'+(missing===1?'':'s')+' of ore.':need===0?(a.forge||a.parcel?'Enough nails are on the way.':'You have enough nails for the job.'):a.forge?'You have enough ore for the next batch.':'You have enough ore. Start the forge.'
- $('oreInfo').innerHTML='<b>'+line+'</b><div class="note">1 ore makes 10 nails · '+a.ore+' ore in storage · '+a.nails+' nails on hand</div>'
- $('forgeActions').innerHTML=a.forge?'<div class="info">Forging '+a.forge.qty+' nails · '+countDown(a.forge.end)+'</div>':
- btn('forge',icon('nail')+'Make '+(amount?10*amount:10)+' nails · '+spanTime(l.forge),'btn gold',!amount?'disabled':'')
- if(a.parcel)$('forgeActions').innerHTML+='<div class="note">20 nails on the way · '+countDown(a.parcel.end)+'</div>'
- for(let i=0;i<3;i++)$('rock'+i).disabled=a.ore>=24
+ const line=missing>0?'Tap the rocks for '+missing+' more piece'+(missing===1?'':'s')+' of ore.':
+  need>0?'You have enough ore for the deck.':'Tap the rocks to stockpile ore.'
+ const note=(a.owned.pick?'Steel pickaxe · 2 ore per tap':'Pickaxe · 1 ore per tap')+' · 10 nails per ore'
+ put($('oreInfo'),'<b>'+line+'</b><div class="note">'+note+'</div>')
+ const status=a.forge?'<div class="batch">Forging '+fmt(a.forge.qty)+' nails · '+countDown(a.forge.end)+(queued?' · '+fmt(queued)+' queued':'')+'</div>':''
+ const order=a.parcel?'<div class="note">20 nails on the way · '+countDown(a.parcel.end)+'</div>':''
+ const label=(a.forge?'Queue ':'Make ')+(amount?10*amount:10)+' nails · '+spanTime(l.forge)
+ put($('forgeActions'),btn('forge',icon('nail')+label,'btn gold',!amount?'disabled':'')+status+order)
+ stockTotals()
 }
 function strike(i){
  if(dialogKind!=='mine')return
  const gain=mineIron(s)
- if(!gain)return
  const rock=$('rock'+i)
  hit(true);rock.classList.remove('crack');void rock.offsetWidth;rock.classList.add('crack')
- chip(rock,'+'+gain);save();orePanel()
+ chip(rock,'+'+gain);save();orePanel();refreshTask()
 }
 function forge(){
- if(!forgeNails(s,Date.now()))return
- save();closeBox();refreshTask()
- tell('Forging '+s.trade.forge.qty+' nails · '+spanTime(lvl(s).forge))
+ if(dialogKind!=='mine'||!forgeNails(s,Date.now()))return
+ save();orePanel();refreshTask()
 }
 const priceBtn=(action,cost)=>btn(action,icon('coin')+fmt(cost),'btn slim gold',s.coins<cost?'disabled':'')
 function workshop(){
@@ -126,6 +181,7 @@ function tick(){
   }
   if(dialogKind==='workshop')workshop()
   else if(dialogKind==='mine')orePanel()
+  else if(dialogKind==='forest')forestPanel()
   else if(dialogKind==='mill')mill()
   else if(dialogKind==='furnish')furniture(decorIndex)
   else if(dialogKind==='review')review()
@@ -133,6 +189,7 @@ function tick(){
   else if(!dialogKind)tell(news.join(' · '),3500)
  }
  if(changed)save()
+ if(dialogKind==='mine'||dialogKind==='forest')stockClock(now)
  if(dialogKind)for(const el of document.querySelectorAll('[data-until]'))el.textContent=leftAt(+el.dataset.until,now)
  if(screen==='map')refreshTask(now)
  if(screen==='site')updateSite(now)
