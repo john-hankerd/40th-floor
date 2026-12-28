@@ -1,6 +1,7 @@
 'use strict'
 const $=id=>document.getElementById(id)
 const paths={
+ axe:'M3 21L15 5l2 1L5 22z M11 3l3-2 7 6 2 6-7 3-1-5-7-5z',
  hammer:'M4 4l7-1 5 4 2-1 3 3-5 5-3-3 1-2-3-3-7 1z M11 8L2 18l3 3 9-10',
  menu:'M4 6H20 M4 12H20 M4 18H20',
  saw:'M12 2l2 3 4-1v4l4 1-2 4 2 3-4 1-1 4-4-2-3 3-2-4-4 1v-4l-3-2 3-3-2-3 4-1 1-4 3 2z M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
@@ -85,10 +86,12 @@ function showMap(){
  hud();paintMap()
 }
 function paintMap(){
+ task=planTask();turn=0
  const t=tall.matches,n=s.done.length,next=n<9,idx=n%4
  const xy=t?[[75,30],[32,25],[20,17],[13,10]]:[[67.5,29],[41,24],[25,21],[18,16]]
  let [x,y]=xy[idx];if(!t&&idx===3){x=20;y=19}
  if(t&&idx===2)x=34; if(t&&idx===3){x=47;y=17}
+ if(t)x=Math.min(x,66);else if(idx===3)y=24
  if(n===8){x=t?61:59;y=t?37:33}
  let [cx,cy]=t?[75,30]:[67.5,29]
  const outline=t?'M54,39 Q51,32 69,30 T98,35 L95,42 Q79,46 54,39Z':'M47,51 C43,49 56,39 60,37 L69,32 Q78,35 77,43 C76,48 70,56 60,56 Z'
@@ -97,17 +100,23 @@ function paintMap(){
   const [xx,yy]=xy[i%4],shift=i<4?0:t?5:4
   return btn('see:'+i,icon('star'),'glass ribbon',`style="left:${xx+shift-2}%;top:${yy+3+(i>=4?3:0)}%" title="${jobs[i].name}" aria-label="View ${jobs[i].name}"`)
  }).join('')
- let pin=`<span class="drop"><svg viewBox="0 0 44 62" aria-hidden="true"><defs><linearGradient id="pinfill" x2=".3" y2="1"><stop stop-color="#fcbe2d"/><stop offset="1" stop-color="#b26100"/></linearGradient></defs><path d="M22 60C19 44 1 35 1 22a21 21 0 0 1 42 0C43 36 26 44 22 60Z" fill="url(#pinfill)" stroke="#fff5bc" stroke-width="2"/><circle cx="22" cy="22" r="17.5" fill="#855409"/></svg>${icon('hammer')}</span><span class="glass">${n===8?'Lodge':s.drafts[n]?'Resume':'New job'}</span>`
+ let pin=`<span class="drop"><svg viewBox="0 0 44 62" aria-hidden="true"><defs><linearGradient id="pinfill" x2=".3" y2="1"><stop stop-color="#fcbe2d"/><stop offset="1" stop-color="#b26100"/></linearGradient></defs><path d="M22 60C19 44 1 35 1 22a21 21 0 0 1 42 0C43 36 26 44 22 60Z" fill="url(#pinfill)" stroke="#fff5bc" stroke-width="2"/><circle cx="22" cy="22" r="17.5" fill="#855409"/></svg>${icon('hammer')}</span><span class="glass">Deck</span>`
  $('places').innerHTML=shine+markers+
- (next?`<svg id="sel" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${outline}" transform="translate(${x-cx},${y-cy})" vector-effect="non-scaling-stroke"/></svg>`+btn('visit',pin,'jobpin',`style="top:${y}%;left:${x}%"`):'')+
- btn('mill',icon('saw')+'<span id="sawname">Sawmill</span>','pin glass','id="sawpin"')+
- btn('workshop',icon('tools')+'Workshop','pin glass','id="shop"')+
- `<div class="atlas">${btn('portfolio',`<strong>Horseshoe Lake</strong><span>${n===9?'Lodge complete':Math.min(8,n)+' of 8 decks built'}</span><div class="meter"><i style="width:${Math.min(n/8,1)*100}%"></i></div>`,'progress glass','aria-label="Horseshoe Lake portfolio"')}<div class="rightact">${round('club','trophy','Weekly challenge')}${round('free','shape','Free build')}${btn(next?'visit':'portfolio',next?(n===8?'Visit lodge':s.drafts[n]?'Resume job':'Visit yard'):'My decks','big gold')}</div></div>`
+ (next?`<svg id="sel" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${outline}" transform="translate(${x-cx},${y-cy})" vector-effect="non-scaling-stroke"/></svg>`+btn('chop',pin,'jobpin',`id="sitepin" style="top:${y}%;left:${x}%"`)+stand():
+ '<div class="lumber glass">'+btn('portfolio','My decks','btn')+btn('newlake','Play again','big gold')+'</div>')
+ if(next){
+  document.querySelectorAll('.pine canvas').forEach((c,i)=>c.getContext('2d').drawImage(drawPine(i),0,0))
+  refreshTask()
+  ready(task.p).catch(()=>{})
+ }
 }
 tall.addEventListener('change',()=>{if(screen==='map')paintMap()})
 function menu(){
  popup('menu','Premier Deck Builders','Horseshoe Lake',`<div class="choices">
- ${choice(s.done.length<9?'visit':'portfolio','hammer',s.done.length<9?jobs[s.done.length].name:'Your finished season',s.done.length<9?'Next job · '+jobs[s.done.length].owner:'Revisit the nine builds')}
+ ${choice('map','axe','Back to the lake','Cut trees and build decks')}
+ ${s.done.length<9?choice('visit','hammer',s.drafts[s.done.length]?'Continue my design':'Design this deck myself',jobs[s.done.length].name):''}
+ ${choice('workshop','tools','Workshop','Upgrade the sawmill for more boards per tree')}
+ ${choice('mill','saw','Sawmill','Manage logs and extra supplies')}
  ${choice('free','shape','Free build','Unlimited boards, all four yards and every finish')}
  ${choice('portfolio','book','My decks','Revisit your designs and save photos')}
  ${choice('club','trophy','Weekly challenge','Same yard, same budget, local voting')}
@@ -117,17 +126,17 @@ function menu(){
  <span class="note">${storeOK?'Progress saves automatically in this browser.':'Storage is unavailable. Keep this tab open to keep playing.'}</span>`)
 }
 function help(){
- popup('help','Horseshoe Lake','How to play',`<p><b>Get lumber.</b> Visit the sawmill. Cut a mature tree, plant a seedling and mill logs. The saw keeps working while you design.</p>
- <p><b>Visit the yard.</b> Drag the round handles or use Shape to resize. Choose a wood and railing, then add extras. Drag furniture to make a clear route to the steps.</p>
- <p><b>Preview.</b> Check the owner’s list, the cost and the walkway. Try designs for free. You spend boards and coins when you build, and collect your payment right away.</p>
- <p><b>Grow your crew.</b> Complete eight jobs to reach the July Fourth lodge. Upgrade the sawmill and truck at the workshop. Tap the lake progress bar for your photo album.</p>
+ popup('help','Horseshoe Lake','How to play',`<p><b>Cut trees.</b> Tap a pine or press Cut tree. The sawmill turns each tree into boards right away. New trees grow on their own.</p>
+ <p><b>Build a deck.</b> When the bar fills, tap Build deck. Your crew handles the design and construction. You keep the profit and any extra wood.</p>
+ <p><b>Keep building.</b> Tap Next deck to tackle a bigger job. Finish all nine to reach the lodge. Spend coins in the workshop to get more boards per tree.</p>
+ <p><b>Want to design?</b> Pick “Design this deck myself” from the menu, or use Free build with unlimited supplies.</p>
  <p class="note">Dimensions and costs are for gameplay. The designer is not a construction estimator.</p>${btn('menu','Game menu','btn secondary')}`)
 }
 
 const grown=x=>x>=0&&x<=Date.now(),seconds=x=>Math.max(0,Math.ceil((x-Date.now())/1000))
 const batch=()=>Math.min(s.logs,3+3*s.up.truck)* (8+4*s.up.saw)
 function mill(){
- const need=screen==='map'?Math.max(0,72-s.boards):Math.max(0,metrics.boards-s.boards)
+ const need=screen==='map'?Math.max(0,(task?.need||0)-s.boards):Math.max(0,metrics.boards-s.boards)
  const qty=batch(),dur=Math.max(2,5-s.up.saw)
  const trees=s.trees.map((t,i)=>btn('tree:'+i,icon(t===-1?'extras':'tree')+'<span>'+(t===-1?'Plant':grown(t)?'Cut':seconds(t)+'s')+'</span>','tree '+(t===-1?'plant':grown(t)?'':'growing'),`id="tree${i}" aria-label="${t===-1?'Plant':grown(t)?'Harvest':'Growing'} tree ${i+1}" ${t>Date.now()?'disabled':''}`)).join('')
  popup('mill','Horseshoe Lake','Sawmill',`${kpis([[s.logs,'Logs'],[s.boards,'Boards'],[fmt(s.coins),'Coins']])}
@@ -135,9 +144,9 @@ function mill(){
  <div><div class="row"><b>Woodlot</b><span class="note">3 logs per tree</span></div><div class="woodlot">${trees}</div></div>
  <div class="duo">${btn('harvest','Cut mature trees','btn secondary slim',s.trees.some(grown)?'':'disabled')}${btn('replant','Replant stumps','btn secondary slim',s.trees.includes(-1)?'':'disabled')}</div>
  <div class="row"><span>Express delivery<small>${Math.max(24,need)} boards for ${Math.max(24,need)*4} coins</small></span>${btn('buy:'+Math.max(24,need),'Buy now','btn slim',s.coins>=Math.max(24,need)*4?'':'disabled')}</div>
- ${btn(screen==='map'&&s.done.length<9?'visit':'close',screen==='map'?(s.done.length<9?'Visit yard':'Back to lake'):'Back to deck','btn secondary')}`,'mill')
+ ${btn('close',screen==='map'?'Back to lake':'Back to deck','btn secondary')}`,'mill')
 }
-const upgrades={saw:['Sawmill','boards per log',[8,12,16,20],400],truck:['Delivery truck','logs per batch',[3,6,9,12],310],crew:['Build crew','extra coins per job',[0,75,150,225],495]}
+const upgrades={saw:['Sawmill','boards per tree',[24,36,48,60],400],truck:['Delivery truck','logs per batch',[3,6,9,12],310],crew:['Build crew','extra coins per job',[0,75,150,225],495]}
 function workshop(){
  let n=s.done.length
  popup('workshop',esc(s.name)+' · '+fmt(s.coins)+' coins','Workshop',
@@ -154,12 +163,13 @@ function tick(){
  for(const person of db.profiles){
    const qty=person.mill?.qty
    if(settleMill(person)){
+    if(person===s)refreshTask()
     change=true
     if(person===s){
      if($('stock')&&!['free','week'].includes(mode))$('stock').textContent=s.boards
      if(dialogKind==='mill')mill()
      else if(dialogKind==='review')review()
-     else if(!dialogKind)tell(qty+' boards delivered')
+     else if(!dialogKind&&!building)tell(qty+' boards delivered')
      if(screen==='edit')updateInfo()
     }
    }
@@ -193,7 +203,7 @@ function woodAction(a,v){
   let cost=upgrades[v][3]*(s.up[v]+1)
   if(s.coins>=cost&&s.up[v]<3){s.coins-=cost;s.up[v]++}
  }
- hit(true);save();hud();if(screen==='edit')updateInfo()
+ hit(true);save();hud();refreshTask();if(screen==='edit')updateInfo()
  if(['sell','upgrade'].includes(a))workshop();else mill()
 }
 function brief(b=job){
@@ -201,7 +211,7 @@ function brief(b=job){
  popup('brief',free?'Creative mode':b.owner,b.name,`<p class="brief">${free?b.brief:'“'+b.brief+'”'}</p>
  ${free?'':kpis([[b.area+'+','Square feet'],[fmt(b.budget),'Budget'],[b.pay?fmt(b.pay):'Local',''+(b.pay?'Base pay':'Voting')]])}
  ${!free?'<div class="list">'+b.need.map(k=>goal(labels[k],screen!=='map'&&metrics?.goals.some(g=>g[0]===k&&g[2]))).join('')+'<div class="note">Bonus star · '+b.bonus.map(k=>labels[k]).join(' or ')+'</div></div>':''}
- ${b.id===0?'<div class="info">Your starter plan uses 72 boards. Mill 3 logs for 24 more boards, then try extending the deck or placing a bench.</div>':''}
+ ${b.id===0?'<div class="info">Your starter plan uses 72 boards. Cut trees on the map to get more boards.</div>':''}
  ${screen==='map'?btn('start',s.drafts[b.id]?'Continue design':'Design deck','btn gold'):btn('close','Keep designing','btn gold')}
  ${b.id===0&&s.boards<72?btn('mill','Go to sawmill','btn secondary'):''}`,yards[b.yard])
 }
@@ -329,10 +339,12 @@ function release(e){
  persist();refresh()
 }
 stage.addEventListener('pointerup',release);stage.addEventListener('pointercancel',release)
-function preview(record=null){
+let winRecord=null
+function preview(record=null,automatic=false){
+ winRecord=automatic?record:null
  screen=record?'album':'preview';savedRec=record;tab='';walk=false;compare=false;closeBox();$('message').textContent=''
  if(record){plan=copy(record.plan);night=!!record.night;mode='album';metrics=record;job=jobs[record.id]||{name:record.name}}
- document.body.className='preview';$('map').hidden=true;$('designer').hidden=false
+ document.body.className=automatic?'preview showcase':'preview';$('map').hidden=true;$('designer').hidden=false
  $('designer').classList.remove('expanded');$('handles').innerHTML='';stage.className='';$('buildStatus').hidden=true
  previewUI()
 }
@@ -345,6 +357,7 @@ function previewUI(){
  liveList();const actions=rec?btn('portfolio','My decks','btn secondary')+btn('remix','Edit a copy','btn')+btn('map','Lake','btn gold'):
  btn('edit','Edit','btn secondary')+btn('walk',icon('path')+(walk?'Hide route':'Walkway'),'btn')+btn('review',mode==='free'?'Save design':mode==='week'?'Enter':'Review job','btn gold')
  $('tools').innerHTML=`<div class="reviewhud glass">${rec?'':'<b>'+caption+'</b>'}<div class="duo">${actions}</div></div>`
+ if(rec&&winRecord===savedRec)showWin(savedRec)
  $('route').getContext('2d').clearRect(0,0,1672,941)
 }
 function routeLoop(t){
@@ -368,13 +381,20 @@ function review(){
  ${off.length?'<div class="info">'+warning+'</div>':low?'<div class="info">Sell spare boards or reduce your building cost.</div>':short>0?'<div class="info">Use the sawmill or order an express delivery.</div>':''}
  <div class="stack">${action}${btn('edit','Back to design','btn secondary')}</div>`)
 }
-function finish(){
+function finish(automatic=false){
  if(screen!=='preview'||building)return
  let r=evaluate(plan,job,s.up.crew)
  if(mode!=='free'&&!r.valid)return review()
- if(mode==='job'&&(job.id!==s.done.length||s.boards<r.boards||s.coins<r.cost))return review()
+ if(mode==='job'&&(job.id!==s.done.length||s.boards<r.boards||(!automatic&&s.coins<r.cost)))return review()
  const rec={plan:copy(plan),name:mode==='free'?'My design '+(s.free.length+1):job.name,id:job.id,night,area:r.area,stars:mode==='free'?0:r.stars,cost:r.cost,boards:r.boards,pay:r.pay}
  if(mode==='job'){
+  if(automatic){
+   const old=s.drafts[job.id]
+   if(old&&JSON.stringify(old)!==JSON.stringify(startPlan(job))){
+    const prior=evaluate(old,job)
+    s.free.unshift({name:job.name+' draft',plan:copy(old),id:'free',night:false,area:prior.area,stars:0,boards:prior.boards,pay:0,cost:prior.cost})
+   }
+  }
   s.coins+=r.pay-r.cost;s.boards-=r.boards;s.done.push(rec)
  }else if(mode==='week'){
   for(let player of db.profiles)if(player.votes[job.id]===db.index)delete player.votes[job.id]
@@ -397,7 +417,8 @@ function finish(){
   else{
    building=false;stageLabel.hidden=true
    let completedMode=mode
-   preview(rec)
+   preview(rec,automatic)
+   if(automatic)return
    setTimeout(()=>{if(screen==='album'&&savedRec===rec&&!dialogKind)celebrate(rec,completedMode)},580)
   }
  }
@@ -473,6 +494,14 @@ function club(){
 function act(a,v,x,e){
  if(building)return
  switch(a){
+ case 'chop':chopTree(v);break
+ case 'assemble':buildForMe();break
+ case 'newlake':{
+  if(s.done.length!==9)break
+  let num=db.profiles.length+1
+  while(db.profiles.some(p=>p.name==='Crew '+num))num++
+  db.profiles.push(fresh('Crew '+num));s=db.profiles[db.index=db.profiles.length-1];save();showMap();tell('New crew started. Your last lake is saved under Crews.');break
+ }
  case 'close':closeBox();break
  case 'map':showMap();break
  case 'visit':brief(jobs[s.done.length]);break
@@ -485,7 +514,7 @@ function act(a,v,x,e){
  case 'club':club();break
  case 'crews':crews();break
  case 'switch':db.index=Number(v);s=db.profiles[db.index];save();showMap();tell(s.name+' is playing');break
- case 'gift':if(s.boards>=12&&db.profiles[v]!==s){s.boards-=12;db.profiles[v].boards+=12;save();if(screen==='map')hud();crews()}break
+ case 'gift':if(s.boards>=12&&db.profiles[v]!==s){s.boards-=12;db.profiles[v].boards+=12;save();if(screen==='map'){hud();refreshTask()}crews()}break
  case 'add':case 'rename':{
   let name=$('crewName').value.trim()
   if(!name||db.profiles.some(q=>q.name===name)){ $('crewName').value='';$('crewName').placeholder='Enter a unique name';$('crewName').focus();return }
@@ -538,7 +567,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]')
  if(!b||b.disabled||building)return
  let [a,v,x]=b.dataset.a.split(':')
- if(a!=='size')hit();act(a,v,x,e)
+ if(a!=='size'&&a!=='chop')hit();act(a,v,x,e)
 })
 document.addEventListener('keydown',e=>{
  if(building||dialogKind)return
@@ -553,5 +582,5 @@ document.addEventListener('keydown',e=>{
 })
 showMap();save();tick();setInterval(tick,350)
 if(!storeOK)tell('Storage unavailable. Keep this tab open to keep playing.',5500)
-setTimeout(()=>ready(startPlan(jobs[0])).catch(()=>{}),1000)
+
 

@@ -267,3 +267,71 @@ body.preview #utilities{top:var(--top);right:var(--right);transform:none;display
 }
 @media(max-width:355px){.subnav button{padding:6px}.stats .wordboards{display:none}.jobchip svg{display:none}#utilities .round{width:33px;height:33px}}
 
+
+/* The woodlot and current build are the entire main game loop. */
+body:has(#map:not([hidden])) .stats button:first-child,
+body:has(#map:not([hidden])) .stats button+button:before{display:none}
+#stand{position:absolute;display:flex;justify-content:center;align-items:end;left:50%;transform:translateX(-50%);width:min(55vw,93vh);height:43%;bottom:calc(var(--safe) + clamp(85px,7.6vw,140px));pointer-events:none}
+.pine{display:block;position:relative;height:100%;width:32%;pointer-events:auto;isolation:isolate;overflow:visible}
+.pine:nth-child(1){height:90%;--angle:-71deg}
+.pine:nth-child(2){height:100%;--angle:68deg}
+.pine:nth-child(3){height:86%;--angle:71deg}
+.pine:disabled{opacity:1;pointer-events:none}
+.pine:before{content:'';position:absolute;inset:90% -9% -1%;background:radial-gradient(ellipse,#111801c7,transparent 70%);transform:rotate(-7deg)}
+.pine canvas{position:absolute;bottom:5%;left:-11%;width:122%;height:95%;filter:drop-shadow(3px 4px 5px #0816098c);transform-origin:50% 97%;pointer-events:none}
+.axe{display:grid;place-items:center;background:linear-gradient(#fff9d4,#f8db95);border-radius:50%;box-shadow:0 2px 6px #181505ad,0 0 0 3px #14412c;position:absolute;left:50%;transform:translateX(-50%);bottom:1%;font-size:clamp(19px,1.65vw,28px);width:2.08em;height:2.08em;color:#123328;border:2px solid #fff8d2}
+.axe svg{fill:#bb772b}
+.pine:hover .axe{background:#ffda55}
+.pine.felled canvas{animation:fell .65s ease-in forwards;opacity:0}
+.pine.felled .axe,.ready .axe{display:none}
+.stump{position:absolute;height:9%;width:16%;left:42%;bottom:4%;background:linear-gradient(85deg,#653516,#ac6a31 28%,#67351b 57%,#3c1c09);box-shadow:0 3px 3px #21100999;border-radius:15% 15% 35% 35%}
+.stump:before{content:'';position:absolute;inset:-5% -1% 67%;background:repeating-radial-gradient(ellipse,#f9d296,#f9d296 16%,#d99c51 19%,#ffe4a9 25%);border:1px solid #84470a;border-radius:50%}
+.boardGain{position:absolute;display:flex;align-items:center;justify-content:center;gap:.3em;left:50%;bottom:50%;padding:.27em .64em;border-radius:1em;background:#082d20f7;color:#fff6c0;font-size:clamp(18px,1.9vw,36px);box-shadow:0 3px 9px #1118;border:2px solid #ffe297;animation:floatwood .91s ease-out forwards;transform:translateX(-50%);z-index:2}
+@keyframes floatwood{0%{translate:0 1em;scale:.8}35%{translate:0 -1em;scale:1.04}72%{opacity:1}100%{translate:0 -2em;opacity:0}}
+@keyframes fell{0%{transform:rotate(0);opacity:1}18%{transform:rotate(4deg);opacity:1}33%{transform:rotate(-4deg)}72%{opacity:1}100%{transform:rotate(var(--angle));opacity:0}}
+.lumber,.win{font-size:clamp(16px,1.42vw,25px);width:min(33em,94vw);padding:.64em .68em .64em 1em;display:flex;align-items:center;gap:1.15em;justify-content:space-between}
+.lumber{position:absolute;z-index:4;bottom:var(--safe);left:50%;transform:translateX(-50%)}
+.woodProgress{flex:1;min-width:0}
+.goalLine{display:flex;justify-content:space-between;align-items:center;white-space:nowrap;gap:.5em}
+.goalLine span{font-size:.85em;color:#fff2be}
+.woodProgress .meter{height:.82em;margin-top:.38em}
+#woodFill{transition:width .22s}
+.lumber .big,.win .big{font-size:1.18em;min-width:7.85em;min-height:2.6em;padding:.52em .6em;white-space:nowrap;gap:.37em;line-height:1}
+#mainAct[data-a="assemble"]{animation:finished 1.4s ease-in-out infinite}
+@keyframes finished{50%{filter:brightness(1.12);box-shadow:0 0 20px #ffd05285}}
+.win{width:min(26em,94vw)}
+.win span{display:block;color:var(--cream);font-size:.94em}
+.win span svg{width:1.45em;margin-right:.21em}
+.win strong{font-size:1.13em}
+#sitepin{z-index:2}
+@media(max-width:620px),(max-aspect-ratio:9/10){
+ #stand{width:min(97vw,70vh);height:min(58vw,32vh);bottom:calc(var(--safe) + 97px)}
+ .lumber,.win{width:94vw;gap:.56em;font-size:16px;padding:.6em .64em .67em .83em}
+ .goalLine{display:block;line-height:1.26}
+ .goalLine span{display:block;margin-top:2px}
+ .lumber .big,.win .big{font-size:clamp(16px,4.6vw,21px);min-width:7.8em;min-height:3.08em;padding:.46em}
+ .lumber .meter{height:.7em;margin-top:.3em}
+ .win strong{font-size:clamp(15px,4.3vw,20px)}
+ .win span{font-size:14px}
+ .pine canvas{left:-6%;width:112%}
+ .axe{font-size:20px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #stand{width:min(74vw,98vh);height:43%;bottom:calc(var(--safe) + 69px)}
+ .lumber,.win{font-size:15px;padding:.52em .65em .61em 1em;gap:.94em;width:min(34em,93vw)}
+ .lumber .big,.win .big{min-height:2.46em}
+ .goalLine,.goalLine span{display:flex}
+ .axe{font-size:16px}
+ .win{width:min(26em,92vw)}
+ #places .jobpin{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.pine.felled canvas{opacity:0}}
+
+.pine:not(.felled) canvas{animation:sapling .33s ease-out}
+@keyframes sapling{0%{transform:scale(.58);opacity:.35}80%{transform:scale(1.02)}100%{transform:scale(1)}}
+@media(max-aspect-ratio:9/10){
+ body.showcase #stage{top:0;height:100%;width:100%;background:#09261e}
+ body.showcase #stage:before{inset:-10%;filter:blur(14px) brightness(.58);mask-image:linear-gradient(transparent,#000 20%,#000 77%,transparent)}
+ body.showcase #deck,body.showcase #route{height:79vw;width:108%;left:-4%;box-shadow:0 0 30px #0a170a42}
+ body.showcase #buildStatus{bottom:calc(var(--safe) + 15px)}
+}

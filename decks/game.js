@@ -29,7 +29,7 @@ function weekly(w=weekOf()){
 const labels={path:'Clear walkway',glass:'Glass rail',dark:'Walnut or composite',cable:'Cable rail',split:'Split level',border:'Picture frame',diamond:'Diamond inlay',seats4:'4 seats',seats8:'8 seats',seats10:'10 seats',composite:'Composite boards',...Object.fromEntries(Object.entries(items).map(([k,v])=>[k,v[0]]))}
 const hints={path:'Drag furniture away from the walkway or move the steps in Shape.',glass:'Pick Glass in Rails.',cable:'Pick Cable in Rails.',split:'Pick Split level in Shape.',dark:'Choose Walnut or Composite in Boards.',composite:'Pick Composite in Boards.',border:'Select Border in Boards.',diamond:'Select Diamond in Boards.',area:'Increase width or depth in Shape.',budget:'Try a smaller deck or use less expensive finishes.',overlap:'Drag the highlighted furniture apart.'}
 function fresh(name='My crew'){
- return {name,coins:2450,boards:60,logs:3,trees:[0,0,0,0,0,0],mill:null,done:[],drafts:{},free:[],week:{},votes:{},up:{saw:0,truck:0,crew:0},gifts:[]}
+ return {name,coins:2450,boards:0,logs:0,trees:[0,0,0,0,0,0],mill:null,done:[],drafts:{},free:[],week:{},votes:{},up:{saw:0,truck:0,crew:0},gifts:[]}
 }
 function startPlan(job){
  const [w,d]=job.size
@@ -96,4 +96,32 @@ function evaluate(p,j,crew=0){
 function settleMill(s,now=Date.now()){
  if(s.mill&&s.mill.end<=now){s.boards+=s.mill.qty;s.mill=null;return true}
  return false
+}
+
+// Each job has a complete, ready-to-build plan. The same checks and costs
+// apply to these plans and to custom designs.
+const housePlans=[
+ {rail:1,pattern:2,add:['table','chairs']},
+ {rail:1,wood:1,add:['chairs','bench','flower']},
+ {rail:2,wood:2,add:['table','grill','lights']},
+ {wood:1,rail:1,pattern:2,add:['chairs','flower','bench']},
+ {rail:2,pattern:1,add:['bar','lights','flower','grill']},
+ {wood:3,add:['table','shade','chairs','flower']},
+ {shape:3,rail:1,pattern:2,wood:2,add:['chairs','lights']},
+ {rail:2,pattern:1,add:['table','chairs','bench','kitchen','shade']},
+ {shape:3,pattern:2,rail:1,add:['table','shade','lights','bench','bar','flower']}
+]
+function readyPlan(j){
+ const {add,...details}=housePlans[j.id]
+ const p={...startPlan(j),...details,things:{}}
+ for(const k of add)p.things[k]=items[k][3]?items[k].slice(-2):[0,0]
+ return settle(p)
+}
+function boardsPerTree(player){
+ return 3*(8+4*player.up.saw)
+}
+function cutPine(player){
+ const gain=boardsPerTree(player)
+ player.boards+=gain
+ return gain
 }
