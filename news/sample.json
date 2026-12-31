@@ -1,0 +1,104 @@
+{
+  "updated_at": "2026-12-31T11:00:00-05:00",
+  "sections": {
+    "national": [
+      {
+        "headline": "California storm postpones Rose Parade",
+        "summary_first_sentence": "A winter storm caused flooding and evacuations in parts of California, with Marin County hit especially hard.",
+        "body_paragraphs": [
+          "A winter storm caused flooding and evacuations in parts of California, with Marin County hit especially hard. Flood, wind and winter weather alerts remained Thursday; 3-4 feet of snow possible near the Nevada border.",
+          "The Rose Parade, set for New Year's Day, was postponed for weather for the first time in its 137 years. Organizers are aiming for Saturday, Jan. 2, but hadn't confirmed it as of Wednesday night."
+        ],
+        "sources": [
+          { "label": "NPR", "url": "https://www.npr.org/2026/12/30/nx-s1-6096153/california-rain-flooding-extreme-weather" },
+          { "label": "Fox News", "url": "https://www.foxnews.com/outkick-sports/rose-parade-delayed-first-time-137-years-storm-texas-wake-forest-game-stays-tap" }
+        ]
+      },
+      {
+        "headline": "Trump weighs new strikes on Iran",
+        "summary_first_sentence": "Trump met with senior Cabinet and national security officials at Mar-a-Lago Wednesday about next steps on Iran, including possible renewed strikes, officials said.",
+        "body_paragraphs": [
+          "Trump met with senior Cabinet and national security officials at Mar-a-Lago Wednesday about next steps on Iran, including possible renewed strikes, officials said. Iran's foreign minister said Thursday Iran is ready for war and warned a U.S. attack would threaten the region.",
+          "Oil rose about 6% Thursday morning."
+        ],
+        "sources": [
+          { "label": "CNN", "url": "https://www.cnn.com/2026/12/30/politics/iran-strikes-meeting-trump" },
+          { "label": "Fox News", "url": "https://www.foxnews.com/world/trump-convenes-cabinet-level-national-security-meeting-iran-mar-a-lago" }
+        ]
+      },
+      {
+        "headline": "Questions over intelligence before Cuba strikes",
+        "summary_first_sentence": "A recent CIA assessment found Cuban-made drones couldn't reach the continental U.S., officials told CNN and CBS.",
+        "body_paragraphs": [
+          "A recent CIA assessment found Cuban-made drones couldn't reach the continental U.S., officials told CNN and CBS. The U.S. struck targets in Havana Monday; Trump called Cuba's drone program a direct threat to the homeland. A U.S. official said the strikes removed a looming threat.",
+          "Trump's notification letter to Congress became public Wednesday, citing his commander-in-chief authority and calling the operation limited. Left-leaning outlets focused on the CIA assessment; right-leaning outlets on the administration's stated reasons and Cuba's threats to respond."
+        ],
+        "sources": [
+          { "label": "CNN", "url": "https://www.cnn.com/2026/12/30/politics/cia-assessment-cuba-drones-trump" },
+          { "label": "Washington Examiner", "url": "https://www.washingtonexaminer.com/news/white-house/4848234/trump-informs-congress-cuba-strikes/" }
+        ]
+      },
+      {
+        "headline": "15-year ban on Chinese cars signed into law",
+        "summary_first_sentence": "Trump signed a bipartisan law Wednesday banning import, manufacture and sale of vehicles tied to China, Russia, Iran and North Korea until at least 2042; Commerce can extend it.",
+        "body_paragraphs": [
+          "Trump signed a bipartisan law Wednesday banning import, manufacture and sale of vehicles tied to China, Russia, Iran and North Korea until at least 2042; Commerce can extend it. Backers in both parties cited national security and low-cost Chinese competition.",
+          "China condemned it Thursday."
+        ],
+        "sources": [
+          { "label": "CNN", "url": "https://www.cnn.com/2026/12/31/business/trump-china-car-ban-hnk" },
+          { "label": "Breitbart", "url": "https://www.breitbart.com/news/trump-signs-bill-banning-chinese-car-sales-in-us-for-15-years/" }
+        ]
+      },
+      {
+        "headline": "New copper tariffs",
+        "summary_first_sentence": "A 15% tariff on imported refined copper starts Jan. 1, rising to 30% in 2028.",
+        "body_paragraphs": [
+          "A 15% tariff on imported refined copper starts Jan. 1, rising to 30% in 2028. The White House cited national security and domestic refining.",
+          "Copper prices jumped Thursday; analysts warned of higher construction costs."
+        ],
+        "sources": [
+          { "label": "NBC News", "url": "https://www.nbcnews.com/business/markets/trump-copper-tariffs-oil-iran-markets-rcna617217" },
+          { "label": "WSJ", "url": "https://www.wsj.com/finance/commodities-futures/copper-jumps-after-u-s-imposes-new-tariff-ac47ca50" }
+        ]
+      }
+    ],
+    "sports": [
+      {
+        "headline": "Placeholder: Sports briefing not published yet",
+        "summary_first_sentence": "This is a clearly labeled sample Sports item so the Sports tab can be previewed before the first live update.",
+        "body_paragraphs": [
+          "This is a clearly labeled sample Sports item so the Sports tab can be previewed before the first live update.",
+          "Live Sports stories will replace this placeholder after the twice-daily briefing is published."
+        ],
+        "sources": [
+          { "label": "40th Floor News", "url": "https://40thfloor.com/news/" }
+        ]
+      }
+    ],
+    "science_tech": [
+      {
+        "headline": "Placeholder: Science and tech briefing not published yet",
+        "summary_first_sentence": "This is a clearly labeled sample Science and Tech item covering the kinds of stories that will appear here: AI, science, medicine, space, and biology.",
+        "body_paragraphs": [
+          "This is a clearly labeled sample Science and Tech item covering the kinds of stories that will appear here: AI, science, medicine, space, and biology.",
+          "Live Science and Tech stories will replace this placeholder after the twice-daily briefing is published."
+        ],
+        "sources": [
+          { "label": "40th Floor News", "url": "https://40thfloor.com/news/" }
+        ]
+      },
+      {
+        "headline": "Placeholder: AI, medicine, space, and biology",
+        "summary_first_sentence": "A second sample item keeps the Science and Tech section from looking empty in preview.",
+        "body_paragraphs": [
+          "A second sample item keeps the Science and Tech section from looking empty in preview. It is not a real news story.",
+          "When the automation publishes a live briefing, this placeholder will disappear."
+        ],
+        "sources": [
+          { "label": "40th Floor News", "url": "https://40thfloor.com/news/" }
+        ]
+      }
+    ]
+  }
+}
