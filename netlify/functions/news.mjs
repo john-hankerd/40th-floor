@@ -7,9 +7,7 @@
 //     -> { ok: true, empty: true }   when nothing has been published yet
 
 import { getStore } from "@netlify/blobs";
-import { LATEST_KEY, STORE_NAME, validateBriefing } from "./news-schema.mjs";
-
-export const config = { path: "/api/news" };
+import { LATEST_KEY, STORE_NAME, validateBriefing } from "../../news/schema.mjs";
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {

@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { firstSentence, validateBriefing } from "../netlify/functions/news-schema.mjs";
+import { firstSentence, validateBriefing } from "../news/schema.mjs";
 
 const sample = JSON.parse(await readFile(new URL("../news/sample.json", import.meta.url), "utf8"));
 

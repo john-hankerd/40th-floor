@@ -25,7 +25,7 @@ import {
   SITE_DOMAIN,
   STORE_NAME,
   validateBriefing,
-} from "../netlify/functions/news-schema.mjs";
+} from "../news/schema.mjs";
 
 const API = "https://api.netlify.com/api/v1";
 const SIGNED_URL_ACCEPT = "application/json;type=signed-url";
