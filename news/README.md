@@ -95,7 +95,7 @@ Rules:
 
 ## Reader behavior
 
-- `/news` and `/news/` show three tabs: National, Sports, Science & Tech.
+- `/news` and `/news/` show a newspaper masthead, an Eastern Time dateline, and three tabs: National, Sports, Science & Tech.
 - Each story shows a bold headline and the first sentence.
 - **Read more** expands the full 1–3 paragraphs and source links in place. Source links open in a new tab.
 - If no live briefing exists, the page shows the sample and says so.

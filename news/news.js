@@ -78,6 +78,29 @@ function formatUpdatedAtEastern(iso) {
   }).format(date);
 }
 
+function formatDatelineEastern(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(date);
+}
+
+function editionLabel(iso) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "Daily Briefing";
+  const hour = Number(new Intl.DateTimeFormat("en-US", {
+    timeZone: "America/New_York",
+    hour: "numeric",
+    hourCycle: "h23",
+  }).format(date));
+  return hour < 14 ? "Morning Edition" : "Evening Edition";
+}
+
 function setStatus(message, isError) {
   const el = document.getElementById("news-status");
   el.hidden = !message;
@@ -173,6 +196,11 @@ function renderBriefing(briefing) {
   });
 
   const stamp = formatUpdatedAtEastern(briefing.updated_at);
+  const dateline = formatDatelineEastern(briefing.updated_at);
+  const dateEl = document.getElementById("news-dateline");
+  const editionEl = document.getElementById("news-edition");
+  if (dateEl) dateEl.textContent = dateline || "Edition date unavailable";
+  if (editionEl) editionEl.textContent = editionLabel(briefing.updated_at);
   document.getElementById("news-updated").textContent = stamp
     ? `Last updated ${stamp}`
     : "Last updated time unavailable";
@@ -224,6 +252,8 @@ async function boot() {
       setStatus("");
     } catch {
       document.getElementById("news-updated").textContent = "No briefing is available yet.";
+      const dateEl = document.getElementById("news-dateline");
+      if (dateEl) dateEl.textContent = "Edition unavailable";
       setBanner("");
       setStatus("Today’s briefing isn’t up yet. Check back after the morning or evening update.", true);
     }
