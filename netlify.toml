@@ -6,7 +6,6 @@
   from = "/api/news"
   to = "/.netlify/functions/news"
   status = 200
-  force = true
 
 [[redirects]]
   from = "/news"
