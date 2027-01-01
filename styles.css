@@ -715,6 +715,7 @@ footer {
   .home .main-nav { display: flex; gap: 16px; }
   .home .main-nav a { font-size: 14px; }
   .home .main-nav a[href="#contact"], .home .main-nav a[href="#about"] { display: none; }
+  .home .main-nav a[href="/news/"] { display: inline; }
   .home .header-inner { padding-inline: 16px; }
   .home .hero h1 { font-size: 30px; }
   .home .hero-sub { font-size: 16px; }

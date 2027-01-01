@@ -3,6 +3,17 @@
   functions = "netlify/functions"
 
 [[redirects]]
+  from = "/api/news"
+  to = "/.netlify/functions/news"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/news"
+  to = "/news/"
+  status = 301
+
+[[redirects]]
   from = "/mark-it-done"
   to = "https://mark-it-done-600.netlify.app/"
   status = 200

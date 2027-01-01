@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-ZEPFLRSCPX"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-ZEPFLRSCPX');
+</script>
+
+<title>Daily Briefing — National, Sports, Science &amp; Tech | 40th Floor</title>
+<meta name="description" content="A clean, ad-free daily news briefing: national headlines, sports, and science and technology. Read the first sentence, then tap Read more for the rest.">
+<link rel="canonical" href="https://40thfloor.com/news/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='16' fill='%230b1220'/%3E%3Ctext x='50' y='66' font-size='44' font-family='Georgia,serif' fill='%23e8b64c' text-anchor='middle'%3E40%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/news/news.css">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="40th Floor">
+<meta property="og:title" content="Daily Briefing — 40th Floor">
+<meta property="og:description" content="Ad-free national, sports, and science/tech headlines for a few quiet minutes.">
+<meta property="og:url" content="https://40thfloor.com/news/">
+<meta property="og:image" content="https://40thfloor.com/og-image.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Daily Briefing — 40th Floor">
+<meta name="twitter:description" content="Ad-free national, sports, and science/tech headlines for a few quiet minutes.">
+</head>
+<body class="news-page">
+
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a href="/" class="logo">40<span>th</span> Floor</a>
+    <nav class="main-nav news-nav">
+      <a href="/">Home</a>
+      <a href="/news/" aria-current="page">News</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="news-hero">
+    <div class="wrap news-wrap">
+      <p class="news-kicker">Daily briefing</p>
+      <h1>Today’s news, without the clutter.</h1>
+      <p class="news-lead">National, sports, and science &amp; tech. Each story starts with the headline and first sentence. Tap Read more for the rest.</p>
+      <p class="news-updated" id="news-updated">Loading the latest briefing…</p>
+    </div>
+  </section>
+
+  <section class="news-body">
+    <div class="wrap news-wrap">
+      <div class="news-tabs" role="tablist" aria-label="News sections">
+        <button class="news-tab" type="button" role="tab" id="tab-national" aria-controls="panel-national" aria-selected="true">National</button>
+        <button class="news-tab" type="button" role="tab" id="tab-sports" aria-controls="panel-sports" aria-selected="false">Sports</button>
+        <button class="news-tab" type="button" role="tab" id="tab-science" aria-controls="panel-science_tech" aria-selected="false">Science &amp; Tech</button>
+      </div>
+
+      <p class="news-banner" id="news-banner" hidden></p>
+      <div class="news-status" id="news-status" hidden></div>
+
+      <div class="news-panel" role="tabpanel" id="panel-national" aria-labelledby="tab-national"></div>
+      <div class="news-panel" role="tabpanel" id="panel-sports" aria-labelledby="tab-sports" hidden></div>
+      <div class="news-panel" role="tabpanel" id="panel-science_tech" aria-labelledby="tab-science" hidden></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap footer-inner">
+    <div class="logo">40<span>th</span> Floor</div>
+    <p class="footer-note">A quiet place to catch up. Free, no ads.</p>
+    <p class="footer-copy">&copy; <span id="year"></span> 40th Floor</p>
+  </div>
+</footer>
+
+<script src="/news/news.js"></script>
+</body>
+</html>
