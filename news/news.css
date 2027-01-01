@@ -1,6 +1,6 @@
 :root {
-  --paper: #f6f1e6;
-  --paper-edge: #ebe3d2;
+  --paper: #ffffff;
+  --paper-edge: #ffffff;
   --ink: #1a1714;
   --ink-soft: #3d3832;
   --rule: #1a1714;
@@ -10,11 +10,11 @@
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; background: #ffffff; }
 
 body.news-page {
   margin: 0;
-  background: var(--paper);
+  background: #ffffff;
   color: var(--ink);
   font-family: "Libre Baskerville", Georgia, "Times New Roman", serif;
   font-size: 17px;
@@ -53,6 +53,7 @@ a { color: var(--link); }
   text-align: center;
   padding: 6px 0 0;
   border-top: 3px double var(--rule);
+  background: #ffffff;
 }
 
 .masthead-kicker,
@@ -209,7 +210,7 @@ a { color: var(--link); }
   margin: 8px 0 8px;
   padding: 12px 12px 8px;
   border: 3px double var(--rule);
-  background: #f3eee3;
+  background: #ffffff;
 }
 
 .market-movers h3 {
@@ -240,6 +241,7 @@ a { color: var(--link); }
 .market-table {
   width: 100%;
   border-collapse: collapse;
+  background: #ffffff;
   font-family: "Courier Prime", "Courier New", monospace;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
@@ -251,6 +253,7 @@ a { color: var(--link); }
   padding: 5px 6px;
   text-align: left;
   vertical-align: top;
+  background: #ffffff;
 }
 
 .market-table th {
