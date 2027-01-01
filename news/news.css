@@ -205,6 +205,73 @@ a { color: var(--link); }
   padding: 8px 0 16px;
 }
 
+.market-movers {
+  margin: 8px 0 8px;
+  padding: 12px 12px 8px;
+  border: 3px double var(--rule);
+  background: #f3eee3;
+}
+
+.market-movers h3 {
+  margin: 0 0 4px;
+  text-align: center;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 22px;
+}
+
+.market-session,
+.market-note {
+  margin: 0 0 8px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.market-note { font-style: italic; }
+
+.market-group h4 {
+  margin: 10px 0 4px;
+  font-family: Oswald, "Arial Narrow", sans-serif;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.market-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: "Courier Prime", "Courier New", monospace;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.market-table th,
+.market-table td {
+  border-bottom: 1px solid var(--rule);
+  padding: 5px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.market-table th {
+  font-family: Oswald, "Arial Narrow", sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-bottom: 2px solid var(--rule);
+}
+
+.market-table td:nth-child(3),
+.market-table td:nth-child(4),
+.market-table th:nth-child(3),
+.market-table th:nth-child(4) {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.chg-up { color: #1f6b3a; }
+.chg-down { color: #8a2424; }
+
 .paper-footer {
   border-top: 3px double var(--rule);
   padding: 16px 0 28px;
@@ -260,4 +327,7 @@ a { color: var(--link); }
   .section-head { font-size: 16px; }
   .news-first,
   .news-more p { font-size: 16.5px; }
+  .market-table { font-size: 12px; }
+  .market-table th:nth-child(3),
+  .market-table td:nth-child(3) { display: none; }
 }

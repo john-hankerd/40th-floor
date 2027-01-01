@@ -113,5 +113,17 @@
         ]
       }
     ]
+  },
+  "market_movers": {
+    "session_date": "2026-12-31",
+    "note": "Sample figures for preview. Live gainers and losers will replace this table.",
+    "gainers": [
+      { "symbol": "SMPL", "company": "Sample Copper Co.", "change_pct": 4.8, "price": 42.15, "reason": "Sample gainer: copper names bid after the new tariff." },
+      { "symbol": "PREV", "company": "Preview Materials", "change_pct": 2.1, "price": 18.4, "reason": "Sample gainer for the Market Movers table." }
+    ],
+    "losers": [
+      { "symbol": "DEMO", "company": "Demo Motors", "change_pct": -3.6, "price": 27.9, "reason": "Sample loser: auto shares eased after the import ban." },
+      { "symbol": "TEST", "company": "Test Retail Inc.", "change_pct": -1.4, "reason": "Sample loser for the Market Movers table." }
+    ]
   }
 }

@@ -107,6 +107,82 @@ function validateStory(story, path, errors) {
   };
 }
 
+const MAX_MOVERS = 10;
+const MAX_REASON = 180;
+const MAX_NOTE = 240;
+const MAX_SYMBOL = 12;
+const MAX_COMPANY = 80;
+
+function isSessionDate(value) {
+  return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T12:00:00Z`));
+}
+
+function validateMover(item, path, errors) {
+  if (!isPlainObject(item)) {
+    errors.push(`${path} must be an object`);
+    return null;
+  }
+  const symbol = cleanText(item.symbol, MAX_SYMBOL);
+  const company = cleanText(item.company, MAX_COMPANY);
+  const reason = cleanText(item.reason, MAX_REASON);
+  const change = typeof item.change_pct === "number" && Number.isFinite(item.change_pct) ? item.change_pct : null;
+  if (!symbol) errors.push(`${path}.symbol is required`);
+  if (!company) errors.push(`${path}.company is required`);
+  if (change == null) errors.push(`${path}.change_pct must be a number`);
+  if (!reason) errors.push(`${path}.reason is required`);
+
+  let price;
+  if (item.price != null && item.price !== "") {
+    if (typeof item.price !== "number" || !Number.isFinite(item.price)) {
+      errors.push(`${path}.price must be a number when present`);
+    } else {
+      price = item.price;
+    }
+  }
+
+  if (!symbol || !company || change == null || !reason) return null;
+  const mover = { symbol: symbol.toUpperCase(), company, change_pct: change, reason };
+  if (price != null) mover.price = price;
+  return mover;
+}
+
+function validateMoverList(list, path, errors) {
+  if (list == null) return [];
+  if (!Array.isArray(list)) {
+    errors.push(`${path} must be an array`);
+    return [];
+  }
+  if (list.length > MAX_MOVERS) errors.push(`${path} cannot have more than ${MAX_MOVERS} rows`);
+  const movers = [];
+  list.slice(0, MAX_MOVERS).forEach((item, index) => {
+    const cleaned = validateMover(item, `${path}[${index}]`, errors);
+    if (cleaned) movers.push(cleaned);
+  });
+  return movers;
+}
+
+export function validateMarketMovers(input, errors = []) {
+  if (input == null) return null;
+  if (!isPlainObject(input)) {
+    errors.push("market_movers must be an object");
+    return null;
+  }
+  if (!isSessionDate(input.session_date)) {
+    errors.push("market_movers.session_date must be YYYY-MM-DD");
+  }
+  let note;
+  if (input.note != null && input.note !== "") {
+    note = cleanText(input.note, MAX_NOTE);
+    if (!note) errors.push("market_movers.note must be a short string when present");
+  }
+  const gainers = validateMoverList(input.gainers, "market_movers.gainers", errors);
+  const losers = validateMoverList(input.losers, "market_movers.losers", errors);
+  if (!isSessionDate(input.session_date)) return null;
+  const movers = { session_date: input.session_date, gainers, losers };
+  if (note) movers.note = note;
+  return movers;
+}
+
 export function validateBriefing(input) {
   const errors = [];
   if (!isPlainObject(input)) {
@@ -148,14 +224,15 @@ export function validateBriefing(input) {
     });
   }
 
+  const marketMovers = validateMarketMovers(input.market_movers, errors);
+
   if (errors.length) return { ok: false, errors };
-  return {
-    ok: true,
-    briefing: {
-      updated_at: new Date(updatedAt).toISOString(),
-      sections,
-    },
+  const briefing = {
+    updated_at: new Date(updatedAt).toISOString(),
+    sections,
   };
+  if (marketMovers) briefing.market_movers = marketMovers;
+  return { ok: true, briefing };
 }
 
 export function formatUpdatedAtEastern(iso) {

@@ -64,7 +64,38 @@ function validateBriefing(input) {
     }
   }
 
-  return { updated_at: input.updated_at, sections };
+  const briefing = { updated_at: input.updated_at, sections };
+  const movers = readMarketMovers(input.market_movers);
+  if (movers) briefing.market_movers = movers;
+  return briefing;
+}
+
+function readMover(item) {
+  if (!isPlainObject(item)) return null;
+  if (typeof item.symbol !== "string" || !item.symbol.trim()) return null;
+  if (typeof item.company !== "string" || !item.company.trim()) return null;
+  if (typeof item.reason !== "string" || !item.reason.trim()) return null;
+  if (typeof item.change_pct !== "number" || !Number.isFinite(item.change_pct)) return null;
+  const mover = {
+    symbol: item.symbol.trim().toUpperCase(),
+    company: item.company.trim(),
+    change_pct: item.change_pct,
+    reason: item.reason.trim(),
+  };
+  if (typeof item.price === "number" && Number.isFinite(item.price)) mover.price = item.price;
+  return mover;
+}
+
+function readMarketMovers(input) {
+  if (input == null) return null;
+  if (!isPlainObject(input)) return null;
+  if (typeof input.session_date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(input.session_date)) return null;
+  const gainers = Array.isArray(input.gainers) ? input.gainers.map(readMover).filter(Boolean).slice(0, 5) : [];
+  const losers = Array.isArray(input.losers) ? input.losers.map(readMover).filter(Boolean).slice(0, 5) : [];
+  if (!gainers.length && !losers.length && !(typeof input.note === "string" && input.note.trim())) return null;
+  const movers = { session_date: input.session_date, gainers, losers };
+  if (typeof input.note === "string" && input.note.trim()) movers.note = input.note.trim();
+  return movers;
 }
 
 function formatUpdatedAtEastern(iso) {
@@ -198,6 +229,84 @@ function renderIndex(visible) {
   nav.hidden = false;
 }
 
+function formatChange(pct) {
+  const sign = pct > 0 ? "+" : pct < 0 ? "−" : "";
+  return `${sign}${Math.abs(pct).toFixed(2)}%`;
+}
+
+function formatSessionDate(isoDate) {
+  const date = new Date(`${isoDate}T12:00:00`);
+  if (Number.isNaN(date.getTime())) return isoDate;
+  return new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).format(date);
+}
+
+function renderMoverTable(title, rows) {
+  if (!rows.length) return null;
+  const wrap = document.createElement("div");
+  wrap.className = "market-group";
+  const heading = document.createElement("h4");
+  heading.textContent = title;
+  wrap.appendChild(heading);
+
+  const table = document.createElement("table");
+  table.className = "market-table";
+  const head = document.createElement("thead");
+  head.innerHTML = "<tr><th>Sym</th><th>Company</th><th>Last</th><th>Chg</th><th>Note</th></tr>";
+  table.appendChild(head);
+  const body = document.createElement("tbody");
+  rows.forEach((row) => {
+    const tr = document.createElement("tr");
+    const changeClass = row.change_pct > 0 ? "chg-up" : row.change_pct < 0 ? "chg-down" : "";
+    tr.innerHTML = "";
+    const cells = [
+      row.symbol,
+      row.company,
+      row.price != null ? row.price.toFixed(2) : "—",
+      formatChange(row.change_pct),
+      row.reason,
+    ];
+    cells.forEach((value, index) => {
+      const td = document.createElement("td");
+      td.textContent = value;
+      if (index === 3 && changeClass) td.className = changeClass;
+      tr.appendChild(td);
+    });
+    body.appendChild(tr);
+  });
+  table.appendChild(body);
+  wrap.appendChild(table);
+  return wrap;
+}
+
+function renderMarketMovers(movers) {
+  if (!movers) return null;
+  const box = document.createElement("aside");
+  box.className = "market-movers";
+  const title = document.createElement("h3");
+  title.textContent = "Market Movers";
+  box.appendChild(title);
+  const session = document.createElement("p");
+  session.className = "market-session";
+  session.textContent = `Trading session ${formatSessionDate(movers.session_date)}`;
+  box.appendChild(session);
+  if (movers.note) {
+    const note = document.createElement("p");
+    note.className = "market-note";
+    note.textContent = movers.note;
+    box.appendChild(note);
+  }
+  const gainers = renderMoverTable("Gainers", movers.gainers || []);
+  const losers = renderMoverTable("Losers", movers.losers || []);
+  if (gainers) box.appendChild(gainers);
+  if (losers) box.appendChild(losers);
+  return box;
+}
+
 function renderBriefing(briefing) {
   const root = document.getElementById("news-sections");
   root.replaceChildren();
@@ -205,7 +314,8 @@ function renderBriefing(briefing) {
 
   SECTIONS.forEach((section, sectionIndex) => {
     const stories = briefing.sections[section.key] || [];
-    if (!stories.length) return;
+    const showMovers = section.key === "business" && briefing.market_movers;
+    if (!stories.length && !showMovers) return;
     visible.push(section);
 
     const block = document.createElement("section");
@@ -217,12 +327,19 @@ function renderBriefing(briefing) {
     heading.textContent = section.label;
     block.appendChild(heading);
 
-    const panel = document.createElement("div");
-    panel.className = "news-panel";
-    stories.forEach((story, index) => {
-      panel.appendChild(renderStory(story, `${sectionIndex}-${index}`));
-    });
-    block.appendChild(panel);
+    if (stories.length) {
+      const panel = document.createElement("div");
+      panel.className = "news-panel";
+      stories.forEach((story, index) => {
+        panel.appendChild(renderStory(story, `${sectionIndex}-${index}`));
+      });
+      block.appendChild(panel);
+    }
+
+    if (showMovers) {
+      const box = renderMarketMovers(briefing.market_movers);
+      if (box) block.appendChild(box);
+    }
     root.appendChild(block);
   });
 

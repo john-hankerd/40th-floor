@@ -221,6 +221,9 @@ async function main() {
   console.log(`  key:        ${LATEST_KEY}`);
   console.log(`  updated_at: ${briefing.updated_at}`);
   console.log(`  stories:    national ${briefing.sections.national.length}, business ${briefing.sections.business.length}, sports ${briefing.sections.sports.length}, science_tech ${briefing.sections.science_tech.length}`);
+  if (briefing.market_movers) {
+    console.log(`  movers:     ${briefing.market_movers.session_date}, ${briefing.market_movers.gainers.length} gainers, ${briefing.market_movers.losers.length} losers`);
+  }
   console.log(`  archive:    kept ${archive.kept}, removed ${archive.removed}`);
 }
 
