@@ -77,8 +77,19 @@ A personal access token is created in Netlify under Applications → Personal ac
         ]
       }
     ],
+    "business": [],
     "sports": [],
     "science_tech": []
+  },
+  "market_movers": {
+    "session_date": "2026-12-31",
+    "note": "Optional note, e.g. market closed for holiday",
+    "gainers": [
+      { "symbol": "SMPL", "company": "Sample Copper Co.", "change_pct": 4.8, "price": 42.15, "reason": "One short line." }
+    ],
+    "losers": [
+      { "symbol": "DEMO", "company": "Demo Motors", "change_pct": -3.6, "price": 27.9, "reason": "One short line." }
+    ]
   }
 }
 ```
@@ -87,15 +98,21 @@ Rules:
 
 - `updated_at` is an ISO-8601 timestamp. The page displays it in Eastern Time.
 - `sections.national`, `sections.sports`, and `sections.science_tech` are required arrays (they may be empty).
+- `sections.business` is optional. Older briefings without it still publish and render.
+- `market_movers` is an optional top-level object. If it is missing, the reader skips the Market Movers box.
+- `market_movers.session_date` is `YYYY-MM-DD`. `note` is optional. `gainers` and `losers` are arrays of `{ symbol, company, change_pct, price?, reason }`. The page shows up to 5 of each.
 - Each story needs `headline`, 1–3 `body_paragraphs`, and 1–2 `sources` with `label` and an `http`/`https` `url`.
 - `summary_first_sentence` is optional. If omitted, the reader uses the first sentence of the first body paragraph.
 - Science & Tech is for AI, science, medicine, space, and biology.
 
-`news/sample.json` is the Dec 31, 2026 National seed plus clearly labeled Sports and Science & Tech placeholders. The page uses that file for preview when no live blob exists yet.
+`news/sample.json` is the Dec 31, 2026 National seed plus clearly labeled Business, Sports, and Science & Tech placeholders. The page uses that file for preview when no live blob exists yet.
 
 ## Reader behavior
 
-- `/news` and `/news/` show three tabs: National, Sports, Science & Tech.
+- `/news` and `/news/` show a newspaper masthead, an Eastern Time dateline, and one continuous page.
+- Sections appear in this order: National, Business, Sports, Science & Technology.
+- Empty or missing sections are skipped. Jump links under the masthead point to the sections that have stories.
+- The Business section can include a Market Movers table labeled with the trading session date.
 - Each story shows a bold headline and the first sentence.
 - **Read more** expands the full 1–3 paragraphs and source links in place. Source links open in a new tab.
 - If no live briefing exists, the page shows the sample and says so.

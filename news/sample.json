@@ -63,12 +63,25 @@
         ]
       }
     ],
+    "business": [
+      {
+        "headline": "Placeholder: Business briefing not published yet",
+        "summary_first_sentence": "This is a clearly labeled sample Business item so the Business section can be previewed before the first live update.",
+        "body_paragraphs": [
+          "This is a clearly labeled sample Business item so the Business section can be previewed before the first live update.",
+          "Live Business stories will replace this placeholder after the twice-daily briefing is published."
+        ],
+        "sources": [
+          { "label": "40th Floor News", "url": "https://40thfloor.com/news/" }
+        ]
+      }
+    ],
     "sports": [
       {
         "headline": "Placeholder: Sports briefing not published yet",
-        "summary_first_sentence": "This is a clearly labeled sample Sports item so the Sports tab can be previewed before the first live update.",
+        "summary_first_sentence": "This is a clearly labeled sample Sports item so the Sports section can be previewed before the first live update.",
         "body_paragraphs": [
-          "This is a clearly labeled sample Sports item so the Sports tab can be previewed before the first live update.",
+          "This is a clearly labeled sample Sports item so the Sports section can be previewed before the first live update.",
           "Live Sports stories will replace this placeholder after the twice-daily briefing is published."
         ],
         "sources": [
@@ -99,6 +112,18 @@
           { "label": "40th Floor News", "url": "https://40thfloor.com/news/" }
         ]
       }
+    ]
+  },
+  "market_movers": {
+    "session_date": "2026-12-31",
+    "note": "Sample figures for preview. Live gainers and losers will replace this table.",
+    "gainers": [
+      { "symbol": "SMPL", "company": "Sample Copper Co.", "change_pct": 4.8, "price": 42.15, "reason": "Sample gainer: copper names bid after the new tariff." },
+      { "symbol": "PREV", "company": "Preview Materials", "change_pct": 2.1, "price": 18.4, "reason": "Sample gainer for the Market Movers table." }
+    ],
+    "losers": [
+      { "symbol": "DEMO", "company": "Demo Motors", "change_pct": -3.6, "price": 27.9, "reason": "Sample loser: auto shares eased after the import ban." },
+      { "symbol": "TEST", "company": "Test Retail Inc.", "change_pct": -1.4, "reason": "Sample loser for the Market Movers table." }
     ]
   }
 }
