@@ -63,12 +63,25 @@
         ]
       }
     ],
+    "business": [
+      {
+        "headline": "Placeholder: Business briefing not published yet",
+        "summary_first_sentence": "This is a clearly labeled sample Business item so the Business section can be previewed before the first live update.",
+        "body_paragraphs": [
+          "This is a clearly labeled sample Business item so the Business section can be previewed before the first live update.",
+          "Live Business stories will replace this placeholder after the twice-daily briefing is published."
+        ],
+        "sources": [
+          { "label": "40th Floor News", "url": "https://40thfloor.com/news/" }
+        ]
+      }
+    ],
     "sports": [
       {
         "headline": "Placeholder: Sports briefing not published yet",
-        "summary_first_sentence": "This is a clearly labeled sample Sports item so the Sports tab can be previewed before the first live update.",
+        "summary_first_sentence": "This is a clearly labeled sample Sports item so the Sports section can be previewed before the first live update.",
         "body_paragraphs": [
-          "This is a clearly labeled sample Sports item so the Sports tab can be previewed before the first live update.",
+          "This is a clearly labeled sample Sports item so the Sports section can be previewed before the first live update.",
           "Live Sports stories will replace this placeholder after the twice-daily briefing is published."
         ],
         "sources": [

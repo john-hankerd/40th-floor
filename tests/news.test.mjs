@@ -10,8 +10,15 @@ function assert(condition, message) {
 const good = validateBriefing(sample);
 assert(good.ok, `sample.json should validate: ${good.errors?.join("; ")}`);
 assert(good.briefing.sections.national.length === 5, "sample should include 5 national stories");
+assert(good.briefing.sections.business.length >= 1, "sample should include business placeholders");
 assert(good.briefing.sections.sports.length >= 1, "sample should include sports placeholders");
 assert(good.briefing.sections.science_tech.length >= 1, "sample should include science placeholders");
+
+const legacy = structuredClone(sample);
+delete legacy.sections.business;
+const legacyOk = validateBriefing(legacy);
+assert(legacyOk.ok, "briefings without business should still validate");
+assert(legacyOk.briefing.sections.business.length === 0, "missing business should become an empty list");
 assert(
   good.briefing.sections.national[0].summary_first_sentence.startsWith("A winter storm"),
   "first national story should keep its first sentence"

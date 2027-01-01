@@ -1,7 +1,8 @@
 // Shared validation for the daily news briefing JSON.
 // Used by the Netlify read function, the publish script, and tests.
 
-export const SECTION_KEYS = ["national", "sports", "science_tech"];
+export const SECTION_KEYS = ["national", "business", "sports", "science_tech"];
+export const REQUIRED_SECTION_KEYS = ["national", "sports", "science_tech"];
 export const STORE_NAME = "news-briefing";
 export const LATEST_KEY = "latest";
 export const ARCHIVE_PREFIX = "archive/";
@@ -125,6 +126,13 @@ export function validateBriefing(input) {
   const sections = {};
   for (const key of SECTION_KEYS) {
     const list = input.sections[key];
+    if (list == null) {
+      if (REQUIRED_SECTION_KEYS.includes(key)) {
+        errors.push(`sections.${key} must be an array`);
+      }
+      sections[key] = [];
+      continue;
+    }
     if (!Array.isArray(list)) {
       errors.push(`sections.${key} must be an array`);
       sections[key] = [];

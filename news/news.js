@@ -1,9 +1,9 @@
-const SECTION_KEYS = ["national", "sports", "science_tech"];
-const TAB_IDS = {
-  national: "tab-national",
-  sports: "tab-sports",
-  science_tech: "tab-science",
-};
+const SECTIONS = [
+  { key: "national", label: "National" },
+  { key: "business", label: "Business" },
+  { key: "sports", label: "Sports" },
+  { key: "science_tech", label: "Science & Technology" },
+];
 
 const yearEl = document.getElementById("year");
 if (yearEl) yearEl.textContent = new Date().getFullYear();
@@ -33,8 +33,12 @@ function validateBriefing(input) {
   if (typeof input.updated_at !== "string" || Number.isNaN(Date.parse(input.updated_at))) return null;
 
   const sections = {};
-  for (const key of SECTION_KEYS) {
+  for (const { key } of SECTIONS) {
     const list = input.sections[key];
+    if (list == null) {
+      sections[key] = [];
+      continue;
+    }
     if (!Array.isArray(list)) return null;
     sections[key] = [];
     for (const story of list) {
@@ -114,21 +118,11 @@ function setBanner(message) {
   el.textContent = message || "";
 }
 
-function showSection(key) {
-  for (const section of SECTION_KEYS) {
-    const tab = document.getElementById(TAB_IDS[section]);
-    const panel = document.getElementById(`panel-${section}`);
-    const selected = section === key;
-    tab.setAttribute("aria-selected", selected ? "true" : "false");
-    panel.hidden = !selected;
-  }
-}
-
 function renderStory(story, index) {
   const article = document.createElement("article");
   article.className = "news-story";
 
-  const heading = document.createElement("h2");
+  const heading = document.createElement("h3");
   heading.textContent = story.headline;
   article.appendChild(heading);
 
@@ -178,22 +172,61 @@ function renderStory(story, index) {
   return article;
 }
 
-function renderBriefing(briefing) {
-  SECTION_KEYS.forEach((key, sectionIndex) => {
-    const panel = document.getElementById(`panel-${key}`);
-    panel.replaceChildren();
-    const stories = briefing.sections[key];
-    if (!stories.length) {
-      const empty = document.createElement("p");
-      empty.className = "news-empty";
-      empty.textContent = "No stories in this section yet.";
-      panel.appendChild(empty);
-      return;
+function renderIndex(visible) {
+  const nav = document.getElementById("news-index");
+  nav.replaceChildren();
+  if (!visible.length) {
+    nav.hidden = true;
+    return;
+  }
+  const label = document.createElement("span");
+  label.className = "inside-label";
+  label.textContent = "Inside:";
+  nav.appendChild(label);
+  visible.forEach((section, index) => {
+    if (index) {
+      const sep = document.createElement("span");
+      sep.className = "inside-sep";
+      sep.textContent = "·";
+      nav.appendChild(sep);
     }
+    const a = document.createElement("a");
+    a.href = `#section-${section.key}`;
+    a.textContent = section.label;
+    nav.appendChild(a);
+  });
+  nav.hidden = false;
+}
+
+function renderBriefing(briefing) {
+  const root = document.getElementById("news-sections");
+  root.replaceChildren();
+  const visible = [];
+
+  SECTIONS.forEach((section, sectionIndex) => {
+    const stories = briefing.sections[section.key] || [];
+    if (!stories.length) return;
+    visible.push(section);
+
+    const block = document.createElement("section");
+    block.className = "news-section";
+    block.id = `section-${section.key}`;
+
+    const heading = document.createElement("h2");
+    heading.className = "section-head";
+    heading.textContent = section.label;
+    block.appendChild(heading);
+
+    const panel = document.createElement("div");
+    panel.className = "news-panel";
     stories.forEach((story, index) => {
       panel.appendChild(renderStory(story, `${sectionIndex}-${index}`));
     });
+    block.appendChild(panel);
+    root.appendChild(block);
   });
+
+  renderIndex(visible);
 
   const stamp = formatUpdatedAtEastern(briefing.updated_at);
   const dateline = formatDatelineEastern(briefing.updated_at);
@@ -219,13 +252,6 @@ async function loadSample() {
 }
 
 async function boot() {
-  document.querySelectorAll(".news-tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      const key = tab.getAttribute("aria-controls").replace("panel-", "");
-      showSection(key);
-    });
-  });
-
   try {
     const payload = await loadJSON("/api/news");
     if (payload && payload.ok && payload.empty) {
